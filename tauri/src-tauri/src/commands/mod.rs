@@ -7,6 +7,7 @@ pub mod db;
 pub mod discord;
 pub mod external;
 pub mod instances;
+pub mod microsoft;
 pub mod stubs;
 pub mod system;
 pub mod window;

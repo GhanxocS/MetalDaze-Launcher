@@ -37,6 +37,12 @@ impl Backend {
         Self { client, config: Mutex::new(None), instances: Mutex::new(Vec::new()) }
     }
 
+    /// Un campo de texto de la última respuesta de `/config`.
+    pub fn config_text(&self, key: &str) -> Option<String> {
+        let config = self.config.lock().ok()?;
+        config.as_ref()?.get(key)?.as_str().map(str::to_owned)
+    }
+
     pub fn client(&self) -> &reqwest::Client {
         &self.client
     }
@@ -221,6 +227,26 @@ pub async fn backend_register_player(backend: State<'_, Backend>, uuid: String, 
         .await
         .map_err(network_error)?;
     Ok(())
+}
+
+/// Repositorio de las versiones publicadas (campo `repository` del package.json).
+const RELEASES_LATEST_URL: &str = "https://api.github.com/repos/GhanxocS/MetalDaze-Launcher/releases/latest";
+
+/// Última versión publicada en GitHub (`tag_name`, `html_url`, `assets`).
+/// La usa Inicio para ofrecer "ACTUALIZAR" (antes: node-fetch desde home.js).
+#[tauri::command]
+pub async fn updater_latest_release(backend: State<'_, Backend>) -> ApiResult<Value> {
+    let response = backend
+        .client
+        .get(RELEASES_LATEST_URL)
+        .header("Accept", "application/vnd.github+json")
+        .send()
+        .await
+        .map_err(network_error)?;
+    if !response.status().is_success() {
+        return Err(ApiError::new(status_text(response.status()), "GitHub no devolvió la última versión"));
+    }
+    response.json().await.map_err(network_error)
 }
 
 #[cfg(test)]

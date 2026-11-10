@@ -101,8 +101,8 @@ pasan a guardarse fuera del alcance de la UI.
 
 | Función | Comando Rust | Reemplaza | Estado |
 |---|---|---|---|
-| `microsoftLogin()` → cuenta o `'cancel'` | `auth_microsoft_login` | `Microsoft-window` (`new Microsoft(client_id).getAuth()`). El `client_id` lo toma Rust de `/config` | ⏳ Fase 2 |
-| `microsoftRefresh(account)` | `auth_microsoft_refresh` | `new Microsoft(client_id).refresh(account)` | ⏳ Fase 2 |
+| `microsoftLogin()` → cuenta o `'cancel'` | `auth_microsoft_login` | `Microsoft-window` (`new Microsoft(client_id).getAuth()`). El `client_id` lo toma Rust de `/config` | ✅ (falta probar con una cuenta real) |
+| `microsoftRefresh(account)` | `auth_microsoft_refresh` | `new Microsoft(client_id).refresh(account)` | ✅ (falta probar con una cuenta real) |
 | `offlineLogin(name)` | `auth_offline_login` | `Mojang.login(name)` sin contraseña: cuenta local con identificador aleatorio, sin red | ✅ |
 | `mojangRefresh(account)` | `auth_mojang_refresh` | `Mojang.refresh(account)` | ⏳ Fase 3 |
 | `azauthLogin(email, password, a2f?)` | `auth_azauth_login` | `new AZauth(url).login(...)` | ⏳ Fase 3 |
@@ -115,9 +115,9 @@ Reemplaza `Launch` de `minecraft-java-core` y el parche a `child_process.spawn` 
 
 | Función | Comando Rust | Reemplaza | Estado |
 |---|---|---|---|
-| `launch({ instance, skipVerify, verifyOnly })` | `game_launch` | `new Launch().Launch(opt)`. Solo recibe el nombre de la instancia y dos banderas; Rust arma URL, rutas, Java, memoria y argumentos a partir de `/instances` y de `configClient` (referencia: `startGame` en `src/assets/js/panels/home.js`). El modo seguro lo sigue aplicando la UI con `api.instances.*Options` | ⏳ Fase 2/3 |
-| `kill()` | `game_kill` | `taskkill /PID … /F /T` + respaldo por línea de comando con PowerShell | ⏳ Fase 2/3 |
-| `on(evento, cb)` → `unlisten` | eventos `game://<evento>` | `launch.on(...)`. Cada evento lleva **un** dato: `progress` y `check` → `{ progress, size }`; `extract` y `patch` → texto; `estimated` → segundos; `speed` → bytes/s; `data` → texto; `close` → código; `error` → `{ error \| message }` | ⏳ Fase 2/3 |
+| `launch({ instance, skipVerify, verifyOnly })` | `game_launch` | `new Launch().Launch(opt)`. Solo recibe el nombre de la instancia y dos banderas; Rust arma URL, rutas, Java, memoria y argumentos a partir de `/instances` y de `configClient` (referencia: `startGame` en `src/assets/js/panels/home.js`). El modo seguro lo sigue aplicando la UI con `api.instances.*Options` | ⏳ Fase 3 |
+| `kill()` | `game_kill` | `taskkill /PID … /F /T` + respaldo por línea de comando con PowerShell | ⏳ Fase 3 |
+| `on(evento, cb)` → `unlisten` | eventos `game://<evento>` | `launch.on(...)`. Cada evento lleva **un** dato: `progress` y `check` → `{ progress, size }`; `extract` y `patch` → texto; `estimated` → segundos; `speed` → bytes/s; `data` → texto; `close` → código; `error` → `{ error \| message }` | ⏳ Fase 3 |
 
 ## 7. Instancias en disco — `api.instances`
 
@@ -149,7 +149,7 @@ Reemplaza los usos de `fs`/`path` sobre `%APPDATA%\.MetalDaze\instances\<nombre>
 | `api.updater.check()` | `updater_check` | `update-app` (`autoUpdater.checkForUpdates()`) | ⏳ Fase 2 |
 | `api.updater.start()` | `updater_start` | `start-update` | ⏳ Fase 2 |
 | `api.updater.on(evento, cb)` → `unlisten` | eventos `updater://<evento>` | mismos nombres que en Electron: `updateAvailable`, `update-not-available`, `download-progress` (`{ transferred, total }`), `error` | ⏳ Fase 2 |
-| `api.updater.latestRelease()` → `{ tag_name, html_url, assets }` | `updater_latest_release` | `nodeFetch('https://api.github.com/repos/GhanxocS/MetalDaze-Launcher/releases/latest')` (`home.js`) y la búsqueda de instalador para macOS/Linux (`index.js`) | ⏳ Fase 2 |
+| `api.updater.latestRelease()` → `{ tag_name, html_url, assets }` | `updater_latest_release` | `nodeFetch('https://api.github.com/repos/GhanxocS/MetalDaze-Launcher/releases/latest')` (`home.js`) y la búsqueda de instalador para macOS/Linux (`index.js`) | ✅ |
 
 ## 9. Inventario: módulos de Node por archivo → función del contrato
 

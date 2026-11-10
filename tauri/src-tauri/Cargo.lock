@@ -2319,6 +2319,7 @@ dependencies = [
  "tauri",
  "tauri-build",
  "tauri-plugin-single-instance",
+ "tokio",
  "uuid 1.29.2",
 ]
 

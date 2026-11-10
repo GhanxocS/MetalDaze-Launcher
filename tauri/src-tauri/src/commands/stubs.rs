@@ -21,8 +21,6 @@ macro_rules! sin_portar {
 
 sin_portar! {
     // ── Cuentas (minecraft-java-core: Microsoft, Mojang, AZauth) ──
-    auth_microsoft_login => "Fase 2";
-    auth_microsoft_refresh => "Fase 2";
     auth_mojang_refresh => "Fase 3";
     auth_azauth_login => "Fase 3";
     auth_azauth_verify => "Fase 3";
@@ -35,5 +33,4 @@ sin_portar! {
     server_status => "Fase 2";
     updater_check => "Fase 2";
     updater_start => "Fase 2";
-    updater_latest_release => "Fase 2";
 }

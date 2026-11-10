@@ -7,7 +7,7 @@ mod paths;
 mod store_crypto;
 mod windows;
 
-use commands::{auth, backend, db, discord, external, instances, stubs, system, window};
+use commands::{auth, backend, db, discord, external, instances, microsoft, stubs, system, window};
 use tauri::Manager;
 
 pub fn run() {
@@ -87,9 +87,10 @@ pub fn run() {
             discord::discord_destroy,
             // Cuentas (solo modo offline)
             auth::auth_offline_login,
+            microsoft::auth_microsoft_login,
+            microsoft::auth_microsoft_refresh,
+            backend::updater_latest_release,
             // Sin portar todavía (NOT_IMPLEMENTED)
-            stubs::auth_microsoft_login,
-            stubs::auth_microsoft_refresh,
             stubs::auth_mojang_refresh,
             stubs::auth_azauth_login,
             stubs::auth_azauth_verify,
@@ -98,7 +99,6 @@ pub fn run() {
             stubs::server_status,
             stubs::updater_check,
             stubs::updater_start,
-            stubs::updater_latest_release,
         ])
         .build(tauri::generate_context!())
         .expect("error al iniciar MetalDaze Launcher")
