@@ -1,95 +1,38 @@
 /**
  * @author Luuxis
  * Luuxis License v1.0 (voir fichier LICENSE pour les détails en FR/EN)
+ *
+ * Versión Tauri: el archivo launcher-data.json (y su cifrado) lo maneja Rust.
+ * Esta clase conserva la misma interfaz que la de Electron (electron-store)
+ * para que el resto de la UI no cambie — ver docs/api-contract.md, sección 3.
  */
 
-const Store = require('electron-store');
-const crypto = require('crypto');
-const path = require('path');
-const fs = require('fs');
-const { ipcRenderer } = require('electron');
-
-let dev = process.env.NODE_ENV === 'dev';
+import api from '../api.js';
 
 class database {
-    constructor() {
-        this.store = null;
-        this.initialized = false;
+    async createData(tableName, data) {
+        // Igual que el original: el objeto recibido queda con su ID nuevo.
+        const created = await api.db.create(tableName, data);
+        data.ID = created.ID;
+        return data;
     }
 
-    async initStore() {
-        if (!this.initialized) {
-            const userDataPath = await ipcRenderer.invoke('path-user-data');
-            this.store = new Store({
-                name: 'launcher-data',
-                cwd: userDataPath,
-                encryptionKey: dev ? undefined : (await this.getKey(32, userDataPath)),
-            });
-            this.initialized = true;
-        }
-        return this.store;
-    }
-	async createData(tableName, data) {
-    await this.initStore();
-    let tableData = this.store.get(tableName, []);
-
-    const maxId = tableData.length > 0
-        ? Math.max(...tableData.map(item => item.ID || 0))
-        : 0;
-    const newId = maxId + 1;
-
-    data.ID = newId;
-    tableData.push(data);
-    this.store.set(tableName, tableData);
-
-    return data;
-}
-
-        async readData(tableName, key = 1) {
-        await this.initStore();
-        let tableData = this.store.get(tableName, []);
-        let data = tableData.find(item => item.ID === key);
-        return data ? data : undefined;
+    async readData(tableName, key = 1) {
+        return await api.db.read(tableName, key);
     }
 
     async readAllData(tableName) {
-        await this.initStore();
-        return this.store.get(tableName, []);
+        return await api.db.readAll(tableName);
     }
 
     async updateData(tableName, data, key = 1) {
-        await this.initStore();
-        let tableData = this.store.get(tableName, []);
-        const index = tableData.findIndex(item => item.ID === key);
-
-        if (index !== -1) {
-            data.ID = key;
-            tableData[index] = data;
-            this.store.set(tableName, tableData);
-        } else {
-            data.ID = key;
-            tableData.push(data);
-            this.store.set(tableName, tableData);
-        }
+        // Igual que el original: el objeto recibido queda con ID = key.
+        data.ID = key;
+        await api.db.update(tableName, data, key);
     }
 
     async deleteData(tableName, key = 1) {
-        await this.initStore();
-        let tableData = this.store.get(tableName, []);
-        tableData = tableData.filter(item => item.ID !== key);
-        this.store.set(tableName, tableData);
-    }
-
-    async getKey(length, userDataPath) {
-        const keyPath = path.join(userDataPath, 'key.txt');
-
-        if (fs.existsSync(keyPath)) {
-            return fs.readFileSync(keyPath, 'utf-8');
-        } else {
-            const key = crypto.randomBytes(length).toString('hex');
-            fs.writeFileSync(keyPath, key);
-            return key;
-        }
+        await api.db.delete(tableName, key);
     }
 }
 

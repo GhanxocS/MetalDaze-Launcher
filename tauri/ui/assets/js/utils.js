@@ -4,10 +4,8 @@
  * Modificado por ITakerMetal
  */
 
-const { ipcRenderer } = require('electron')
-const { Status } = require('minecraft-java-core')
-const fs = require('fs');
-const pkg = require('../package.json');
+import api from './api.js';
+const pkg = api.pkg;
 
 import config from './utils/config.js';
 import database from './utils/database.js';
@@ -67,7 +65,7 @@ async function setBackground(theme) {
         let databaseLauncher = new database();
         let configClient = await databaseLauncher.readData('configClient');
         theme = configClient?.launcher_config?.theme || "auto"
-        theme = await ipcRenderer.invoke('is-dark-theme', theme).then(res => res)
+        theme = await api.theme.isDark(theme)
     }
     let background
     let body = document.body;
@@ -76,12 +74,14 @@ async function setBackground(theme) {
     let keepHighContrast = body.classList.contains('high-contrast');
     body.className = theme ? 'dark global' : 'light global';
     if (keepHighContrast) body.classList.add('high-contrast');
-    if (fs.existsSync(`${__dirname}/assets/images/background/easterEgg`) && Math.random() < 0.005) {
-        let backgrounds = fs.readdirSync(`${__dirname}/assets/images/background/easterEgg`);
+    // api.backgrounds: lista de archivos de cada carpeta de fondos, resuelta al
+    // compilar (null si la carpeta no existe) — reemplaza a fs.existsSync/readdirSync.
+    if (api.backgrounds.easterEgg && Math.random() < 0.005) {
+        let backgrounds = api.backgrounds.easterEgg;
         let Background = backgrounds[Math.floor(Math.random() * backgrounds.length)];
         background = `url(./assets/images/background/easterEgg/${Background})`;
-    } else if (fs.existsSync(`${__dirname}/assets/images/background/${theme ? 'dark' : 'light'}`)) {
-        let backgrounds = fs.readdirSync(`${__dirname}/assets/images/background/${theme ? 'dark' : 'light'}`);
+    } else if (api.backgrounds[theme ? 'dark' : 'light']) {
+        let backgrounds = api.backgrounds[theme ? 'dark' : 'light'];
         let Background = backgrounds[Math.floor(Math.random() * backgrounds.length)];
         background = `linear-gradient(#00000080, #00000080), url(./assets/images/background/${theme ? 'dark' : 'light'}/${Background})`;
     }
@@ -295,7 +295,7 @@ async function changePanel(id) {
 }
 
 async function appdata() {
-    return await ipcRenderer.invoke('appData').then(path => path)
+    return await api.paths.appData()
 }
 
 async function addAccount(data) {
@@ -420,8 +420,9 @@ async function setStatus(opt) {
 
     let { ip, port, nameServer } = opt
     nameServerElement.innerHTML = nameServer
-    let status = new Status(ip, port);
-    let statusServer = await status.getStatus().then(res => res).catch(err => err);
+    // Un rechazo de api (incluido NOT_IMPLEMENTED) cuenta como servidor caído,
+    // nunca como "en línea": se envuelve en { error } como hacía la librería.
+    let statusServer = await api.server.status(ip, port).catch(err => ({ error: err }));
 
     if (!statusServer.error) {
         statusServerElement.classList.remove('red')

@@ -3,7 +3,7 @@
  * Luuxis License v1.0 (voir fichier LICENSE pour les détails en FR/EN)
  */
 
-const { ipcRenderer } = require('electron');
+import api from '../api.js';
 
 export default class popup {
     constructor() {
@@ -26,7 +26,7 @@ export default class popup {
 
         if (this.popupOptions.style.display !== 'none') {
             this.popupButton.addEventListener('click', () => {
-                if (info.exit) return ipcRenderer.send('main-window-close');
+                if (info.exit) return api.window.close();
                 this.closePopup();
             })
         }

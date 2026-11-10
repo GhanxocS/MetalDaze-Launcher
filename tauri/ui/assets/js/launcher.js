@@ -10,12 +10,19 @@ import Settings from './panels/settings.js';
 
 // import modules
 import { logger, config, changePanel, database, popup, setBackground, setAccent, setTextScale, setHighContrast, setLanguage, accountSelect, addAccount, pkg } from './utils.js';
-const { AZauth, Microsoft, Mojang } = require('minecraft-java-core');
+import api from './api.js';
 
-// libs
-const { ipcRenderer } = require('electron');
-const fs = require('fs');
-const os = require('os');
+// HTML de cada panel, incluido al compilar (antes: fs.readFileSync en tiempo
+// de ejecución). La clave es el id estático de cada panel.
+import loginPanelHtml from '../../panels/login.html?raw';
+import homePanelHtml from '../../panels/home.html?raw';
+import settingsPanelHtml from '../../panels/settings.html?raw';
+
+const PANELS_HTML = {
+    login: loginPanelHtml,
+    home: homePanelHtml,
+    settings: settingsPanelHtml
+};
 
 class Launcher {
     async init() {
@@ -41,8 +48,7 @@ class Launcher {
     initLog() {
         document.addEventListener('keydown', e => {
             if (e.ctrlKey && e.shiftKey && e.keyCode == 73 || e.keyCode == 123) {
-                ipcRenderer.send('main-window-dev-tools-close');
-                ipcRenderer.send('main-window-dev-tools');
+                api.window.openDevTools();
             }
         })
         new logger(pkg.name, '#7289da')
@@ -51,7 +57,7 @@ class Launcher {
     shortcut() {
         document.addEventListener('keydown', e => {
             if (e.ctrlKey && e.keyCode == 87) {
-                ipcRenderer.send('main-window-close');
+                api.window.close();
             }
         })
     }
@@ -69,7 +75,7 @@ class Launcher {
 
     initFrame() {
         console.log('Initializing Frame...')
-        const isDarwin = os.platform() === 'darwin'
+        const isDarwin = api.system.platform === 'darwin'
         // Nota: no usar una clase en <body> para esto — utils.js:setBackground()
         // reasigna body.className por completo (theme claro/oscuro/auto) y se
         // llevaría puesta cualquier clase de plataforma que hubiéramos agregado ahí.
@@ -78,7 +84,7 @@ class Launcher {
         const prefix = isDarwin ? 'mac' : 'win'
 
         document.getElementById(`${prefix}-minimize`).addEventListener('click', () => {
-            ipcRenderer.send('main-window-minimize');
+            api.window.minimize();
         });
 
         // El ícono de maximizar/restaurar sigue el estado real de la ventana
@@ -87,15 +93,15 @@ class Launcher {
         // la barra, snap de Windows), y un contador local se desincroniza ahí.
         let maximize = document.getElementById(`${prefix}-maximize`);
         maximize.addEventListener('click', () => {
-            ipcRenderer.send('main-window-maximize')
+            api.window.toggleMaximize()
         });
-        ipcRenderer.on('window-maximized-change', (event, isMaximized) => {
+        api.window.onMaximizedChange((isMaximized) => {
             maximize.classList.toggle('icon-maximize', !isMaximized)
             maximize.classList.toggle('icon-restore-down', isMaximized)
         });
 
         document.getElementById(`${prefix}-close`).addEventListener('click', () => {
-            ipcRenderer.send('main-window-close');
+            api.window.close();
         })
     }
 
@@ -140,7 +146,7 @@ class Launcher {
             console.log(`Initializing ${panel.name} Panel...`);
             let div = document.createElement('div');
             div.classList.add('panel', panel.id)
-            div.innerHTML = fs.readFileSync(`${__dirname}/panels/${panel.id}.html`, 'utf8');
+            div.innerHTML = PANELS_HTML[panel.id];
             panelsElem.appendChild(div);
             new panel().init(this.config);
         }
@@ -177,7 +183,7 @@ class Launcher {
                         background: false
                     });
 
-                    let refresh_accounts = await new Microsoft(this.config.client_id).refresh(account);
+                    let refresh_accounts = await api.auth.microsoftRefresh(account);
 
                     if (refresh_accounts.error) {
                         await this.db.deleteData('accounts', account_ID)
@@ -203,7 +209,7 @@ class Launcher {
                         color: 'var(--color)',
                         background: false
                     });
-                    let refresh_accounts = await new AZauth(this.config.online).verify(account);
+                    let refresh_accounts = await api.auth.azauthVerify(account);
 
                     if (refresh_accounts.error) {
                         this.db.deleteData('accounts', account_ID)
@@ -228,7 +234,7 @@ class Launcher {
                         background: false
                     });
                     if (account.meta.online == false) {
-                        let refresh_accounts = await Mojang.login(account.name);
+                        let refresh_accounts = await api.auth.offlineLogin(account.name);
 
                         refresh_accounts.ID = account_ID
                         await addAccount(refresh_accounts)
@@ -237,7 +243,7 @@ class Launcher {
                         continue;
                     }
 
-                    let refresh_accounts = await Mojang.refresh(account);
+                    let refresh_accounts = await api.auth.mojangRefresh(account);
 
                     if (refresh_accounts.error) {
                         this.db.deleteData('accounts', account_ID)
@@ -284,16 +290,16 @@ class Launcher {
                 config.account_selected = null
                 await this.db.updateData('configClient', config);
                 popupRefresh.closePopup()
-                ipcRenderer.send('main-window-login-size');
+                api.window.setLoginSize();
                 return changePanel("login")
             }
 
             popupRefresh.closePopup()
-            ipcRenderer.send('main-window-home-size')
+            api.window.setHomeSize()
             changePanel("home");
         } else {
             popupRefresh.closePopup()
-            ipcRenderer.send('main-window-login-size');
+            api.window.setLoginSize();
             changePanel('login')
         }
     }

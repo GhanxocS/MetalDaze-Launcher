@@ -4,11 +4,8 @@
  * Modificado por ITakerMetal
  */
 
-const { ipcRenderer, shell } = require('electron');
-const pkg = require('../package.json');
-const os = require('os');
+import api from './api.js';
 import { config, database } from './utils.js';
-const nodeFetch = require("node-fetch");
 
 
 class Splash {
@@ -22,9 +19,9 @@ class Splash {
             let databaseLauncher = new database();
             let configClient = await databaseLauncher.readData('configClient');
             let theme = configClient?.launcher_config?.theme || "auto"
-            let isDarkTheme = await ipcRenderer.invoke('is-dark-theme', theme).then(res => res)
+            let isDarkTheme = await api.theme.isDark(theme)
             document.body.className = isDarkTheme ? 'dark global' : 'light global';
-            if (process.platform == 'win32') ipcRenderer.send('update-window-progress-load')
+            if (api.system.platform == 'win32') api.window.setProgressIndeterminate()
             this.startAnimation()
         });
     }
@@ -61,32 +58,32 @@ class Splash {
     async checkUpdate() {
         this.setStatus(`Buscando actualizaciones...`);
 
-        ipcRenderer.invoke('update-app').then().catch(err => {
+        api.updater.check().then().catch(err => {
             console.error('Error al buscar actualizaciones:', err);
             return this.maintenanceCheck();
         });
 
-        ipcRenderer.on('updateAvailable', () => {
+        api.updater.on('updateAvailable', () => {
             this.setStatus(`¡Hay una actualización disponible! Descargando...`);
-            if (os.platform() == 'win32') {
+            if (api.system.platform == 'win32') {
                 this.toggleProgress();
-                ipcRenderer.send('start-update');
+                api.updater.start();
             } else {
                 return this.dowloadUpdate();
             }
         })
 
-        ipcRenderer.on('error', (event, err) => {
+        api.updater.on('error', (err) => {
             console.error('Error de actualizacion:', err);
             return this.maintenanceCheck();
         })
 
-        ipcRenderer.on('download-progress', (event, progress) => {
-            ipcRenderer.send('update-window-progress', { progress: progress.transferred, size: progress.total })
+        api.updater.on('download-progress', (progress) => {
+            api.window.setProgress(progress.transferred, progress.total)
             this.setProgress(progress.transferred, progress.total);
         })
 
-        ipcRenderer.on('update-not-available', () => {
+        api.updater.on('update-not-available', () => {
             console.log("El launcher está actualizado.");
             this.maintenanceCheck();
         })
@@ -102,22 +99,17 @@ class Splash {
     }
 
     async dowloadUpdate() {
-        const repoURL = pkg.repository.url.replace("git+", "").replace(".git", "").replace("https://github.com/", "").split("/");
-        const githubAPI = await nodeFetch('https://api.github.com').then(res => res.json()).catch(err => err);
-
-        const githubAPIRepoURL = githubAPI.repository_url.replace("{owner}", repoURL[0]).replace("{repo}", repoURL[1]);
-        const githubAPIRepo = await nodeFetch(githubAPIRepoURL).then(res => res.json()).catch(err => err);
-
-        const releases_url = await nodeFetch(githubAPIRepo.releases_url.replace("{/id}", '')).then(res => res.json()).catch(err => err);
-        const latestRelease = releases_url[0].assets;
+        // Rust consulta la última release del repositorio en GitHub (antes: tres
+        // peticiones encadenadas con node-fetch desde la UI).
+        const latestRelease = (await api.updater.latestRelease()).assets;
         let latest;
 
-        if (os.platform() == 'darwin') latest = this.getLatestReleaseForOS('mac', '.dmg', latestRelease);
-        else if (os.platform() == 'linux') latest = this.getLatestReleaseForOS('linux', '.appimage', latestRelease);
+        if (api.system.platform == 'darwin') latest = this.getLatestReleaseForOS('mac', '.dmg', latestRelease);
+        else if (api.system.platform == 'linux') latest = this.getLatestReleaseForOS('linux', '.appimage', latestRelease);
 
         this.setStatus(`¡Actualización disponible!<br><div class="download-update">Descargar</div>`);
         document.querySelector(".download-update").addEventListener("click", () => {
-            shell.openExternal(latest.browser_download_url);
+            api.shell.openExternal(latest.browser_download_url);
             return this.shutdown("Descargando actualización...");
         });
     }
@@ -134,8 +126,8 @@ class Splash {
 
     startLauncher() {
         this.setStatus(`Iniciando MetalDaze Launcher...`);
-        ipcRenderer.send('main-window-open');
-        ipcRenderer.send('update-window-close');
+        api.window.openMain();
+        api.window.close();
     }
 
     shutdown(text) {
@@ -145,7 +137,7 @@ class Splash {
             this.setStatus(`${text}<br>Cerrando en ${i--}s`);
             if (i < 0) {
                 clearInterval(interval);
-                ipcRenderer.send('update-window-close');
+                api.window.close();
             }
         }, 1000);
     }
@@ -170,7 +162,7 @@ function sleep(ms) {
 
 document.addEventListener("keydown", (e) => {
     if (e.ctrlKey && e.shiftKey && e.keyCode == 73 || e.keyCode == 123) {
-        ipcRenderer.send("update-window-dev-tools");
+        api.window.openDevTools();
     }
 })
 new Splash();

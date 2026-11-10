@@ -9,7 +9,7 @@
  * loadSkin()/loadCape() con una textura nueva, en vez de recrear el
  * contexto WebGL cada vez que se cambia de skin o se reabre la vista.
  */
-const skinview3d = require('skinview3d')
+import * as skinview3d from 'skinview3d'
 import database from '../utils/database.js'
 import { skin2D } from '../utils/skin.js'
 import { t } from '../utils/i18n.js'

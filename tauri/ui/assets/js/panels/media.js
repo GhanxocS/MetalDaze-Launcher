@@ -3,12 +3,10 @@
  * No es un panel propio: Home la instancia y la muestra/oculta como una
  * vista superpuesta más (igual que Noticias), así el nav de arriba nunca
  * desaparece y no hace falta un botón de "volver".
- * Lee las capturas de pantalla (carpeta screenshots/) de cada instancia
- * directamente del disco.
+ * Las capturas de pantalla (carpeta screenshots/ de cada instancia) las
+ * lista Rust (api.instances.screenshots); la UI ya no lee el disco.
  */
-const { ipcRenderer } = require('electron')
-const fs = require('fs')
-const path = require('path')
+import api from '../api.js'
 
 function makeKeyActivatable(el) {
     el.addEventListener('keydown', function(e) {
@@ -17,10 +15,6 @@ function makeKeyActivatable(el) {
             el.click()
         }
     })
-}
-
-function toFileUrl(fullPath) {
-    return 'file:///' + encodeURI(fullPath.replace(/\\/g, '/'))
 }
 
 class MediaGallery {
@@ -77,44 +71,17 @@ class MediaGallery {
     async scan() {
         this.screenshots = []
 
-        let instancesRoot
+        // Cada elemento: { instance, fileName, mtime, url } — url ya es una
+        // dirección que la UI puede mostrar (protocolo asset: de Tauri, limitado
+        // a instances/*/screenshots/*). Si la lectura falla se muestra vacío,
+        // igual que cuando la carpeta no existía.
         try {
-            instancesRoot = await ipcRenderer.invoke('storage-get-instances-path')
+            this.screenshots = await api.instances.screenshots()
         } catch (e) {
-            return
-        }
-        // Misma carpeta que usa settings.js (gameSettings/storage): las
-        // instancias reales viven en <instancesRoot>/instances/<nombre>/
-        const INSTANCES_DIR = path.join(instancesRoot, 'instances')
-
-        let dirs = []
-        try {
-            dirs = fs.readdirSync(INSTANCES_DIR, { withFileTypes: true }).filter(d => d.isDirectory())
-        } catch (e) {
-            dirs = []
+            this.screenshots = []
         }
 
-        const instanceNames = []
-        for (const dir of dirs) {
-            const shotsDir = path.join(INSTANCES_DIR, dir.name, 'screenshots')
-            let files = []
-            try {
-                files = fs.readdirSync(shotsDir, { withFileTypes: true })
-                    .filter(f => f.isFile() && /\.(png|jpe?g)$/i.test(f.name))
-            } catch (e) {
-                files = []
-            }
-
-            if (files.length === 0) continue
-            instanceNames.push(dir.name)
-
-            for (const f of files) {
-                const fullPath = path.join(shotsDir, f.name)
-                let mtime = 0
-                try { mtime = fs.statSync(fullPath).mtimeMs } catch (e) {}
-                this.screenshots.push({ instance: dir.name, fileName: f.name, fullPath, mtime })
-            }
-        }
+        const instanceNames = Array.from(new Set(this.screenshots.map(s => s.instance)))
 
         this.populateInstanceFilter(instanceNames.sort())
     }
@@ -169,7 +136,7 @@ class MediaGallery {
             cell.setAttribute('aria-label', shot.instance + ' — ' + shot.fileName)
 
             const img = document.createElement('img')
-            img.src = toFileUrl(shot.fullPath)
+            img.src = shot.url
             img.loading = 'lazy'
             img.alt = shot.fileName
 
@@ -196,7 +163,7 @@ class MediaGallery {
         const img = document.getElementById('media-lightbox-img')
         const meta = document.getElementById('media-lightbox-meta')
 
-        img.src = toFileUrl(shot.fullPath)
+        img.src = shot.url
         img.alt = shot.fileName
 
         const date = new Date(shot.mtime)

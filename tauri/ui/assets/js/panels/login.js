@@ -5,8 +5,7 @@
  * Modificado por ITakerMetal
  */
 
-const { AZauth, Mojang } = require('minecraft-java-core');
-const { ipcRenderer } = require('electron');
+import api from '../api.js';
 
 import { popup, database, changePanel, accountSelect, addAccount, config, setStatus } from '../utils.js';
 
@@ -44,7 +43,7 @@ class Login {
                 color: 'var(--color)'
             });
 
-            ipcRenderer.invoke('Microsoft-window', this.config.client_id).then(async account_connect => {
+            api.auth.microsoftLogin().then(async account_connect => {
                 if (account_connect == 'cancel' || !account_connect) {
                     popupLogin.closePopup();
                     return;
@@ -56,7 +55,7 @@ class Login {
             }).catch(err => {
                 popupLogin.openPopup({
                     title: 'Error',
-                    content: err,
+                    content: (err && err.message) ? err.message : err,
                     options: true
                 });
             });
@@ -91,7 +90,7 @@ class Login {
                 return;
             }
 
-            let MojangConnect = await Mojang.login(emailOffline.value);
+            let MojangConnect = await api.auth.offlineLogin(emailOffline.value);
 
             if (MojangConnect.error) {
                 popupLogin.openPopup({
@@ -108,7 +107,6 @@ class Login {
 
     async getAZauth() {
         console.log('Initializing AZauth login...');
-        let AZauthClient = new AZauth(this.config.online);
         let PopupLogin = new popup();
         let loginAZauth = document.querySelector('.login-AZauth');
         let loginAZauthA2F = document.querySelector('.login-AZauth-A2F');
@@ -138,7 +136,7 @@ class Login {
                 return;
             }
 
-            let AZauthConnect = await AZauthClient.login(AZauthEmail.value, AZauthPassword.value);
+            let AZauthConnect = await api.auth.azauthLogin(AZauthEmail.value, AZauthPassword.value);
 
             if (AZauthConnect.error) {
                 PopupLogin.openPopup({
@@ -173,7 +171,7 @@ class Login {
                         return;
                     }
 
-                    AZauthConnect = await AZauthClient.login(AZauthEmail.value, AZauthPassword.value, AZauthA2F.value);
+                    AZauthConnect = await api.auth.azauthLogin(AZauthEmail.value, AZauthPassword.value, AZauthA2F.value);
 
                     if (AZauthConnect.error) {
                         PopupLogin.openPopup({
@@ -227,7 +225,7 @@ async saveData(connectionData) {
         await this.db.updateData('configClient', configClient);
         await addAccount(account);
         await accountSelect(account);
-        setTimeout(() => ipcRenderer.send('main-window-home-size'), 50)
+        setTimeout(() => api.window.setHomeSize(), 50)
         setTimeout(() => changePanel('home'), 100)
     }
 }

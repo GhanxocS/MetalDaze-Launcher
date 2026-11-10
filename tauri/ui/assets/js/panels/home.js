@@ -7,12 +7,7 @@ import MediaGallery from './media.js'
 import Skins from './skins.js'
 import Discover from './discover.js'
 
-const { Launch } = require('minecraft-java-core')
-const { shell, ipcRenderer } = require('electron')
-const fs = require('fs')
-const path = require('path')
-const crypto = require('crypto')
-const nodeFetch = require('node-fetch')
+import api from '../api.js'
 
 // Activa por teclado (Enter/Espacio) cualquier elemento no nativo usado como
 // botón (divs con role="button") — sin esto quedan inalcanzables por Tab.
@@ -23,21 +18,6 @@ function makeKeyActivatable(el) {
             el.click()
         }
     })
-}
-
-// Forge identifica sus builds como "<versión de MC>-<versión de forge>"
-// (ej. "1.20.1-47.4.2") — minecraft-java-core busca ese string EXACTO en
-// la lista de builds disponibles (ver Minecraft-Loader/loader/forge/forge.js).
-// Si en el panel se cargó solo la versión de forge ("47.4.2", el formato
-// que sí usa NeoForge) el build nunca matchea y el juego tira "Build X not
-// found" al arrancar. Se antepone el prefijo acá para que un dato cargado
-// "a la NeoForge" en una instancia Forge no rompa el lanzamiento — "latest"
-// y "recommended" se dejan tal cual, forge.js los resuelve aparte.
-function normalizeLoaderBuild(loader) {
-    const version = loader.loader_version
-    if (loader.loader_type !== 'forge' || !version || version === 'latest' || version === 'recommended') return version
-    const prefix = `${loader.minecraft_version}-`
-    return version.startsWith(prefix) ? version : `${prefix}${version}`
 }
 
 // Mismo criterio de luminancia perceptual que usa el panel admin (tags.js)
@@ -71,12 +51,9 @@ class Home {
         let configClient = await this.db.readData('configClient')
         let auth = await this.db.readData('accounts', configClient.account_selected)
         if (auth && auth.uuid && auth.name) {
-            let backendUrl = (this.config.url || 'https://metaldaze-backend-production.up.railway.app')
-            nodeFetch(backendUrl + '/players/register', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ uuid: auth.uuid, name: auth.name })
-            }).catch(function(err) { console.error('[players] Error registrando jugador:', err) })
+            // POST /players/register — la URL del backend la resuelve Rust.
+            api.backend.registerPlayer(auth.uuid, auth.name)
+                .catch(function(err) { console.error('[players] Error registrando jugador:', err) })
         }
 
         this.news()
@@ -232,7 +209,7 @@ class Home {
     socialLinks() {
         document.querySelectorAll('.social-block-sidebar').forEach(function(el) {
             el.addEventListener('click', function(e) {
-                shell.openExternal(e.currentTarget.dataset.url)
+                api.shell.openExternal(e.currentTarget.dataset.url)
             })
             makeKeyActivatable(el)
         })
@@ -372,7 +349,7 @@ class Home {
                 if (playBtn.classList.contains('state-no-instance')) return
 
                 if (playBtn.classList.contains('state-update')) {
-                    if (self.updateUrl) shell.openExternal(self.updateUrl)
+                    if (self.updateUrl) api.shell.openExternal(self.updateUrl)
                     return
                 }
 
@@ -471,36 +448,21 @@ class Home {
 
     async openInstanceFolder() {
         if (!this.currentInstance) return
-        const instancesRoot = await ipcRenderer.invoke('storage-get-instances-path')
-        const folder = path.join(instancesRoot, 'instances', this.currentInstance.name)
-        ipcRenderer.send('storage-open-folder', folder)
+        api.instances.openFolder(this.currentInstance.name)
     }
 
     async openCrashDoctor() {
         if (!this.currentInstance) return
-        const instancesRoot = await ipcRenderer.invoke('storage-get-instances-path')
-        const crashDir = path.join(instancesRoot, 'instances', this.currentInstance.name, 'crash-reports')
-
-        let files = []
+        // Rust busca el .txt más reciente en crash-reports/ de la instancia y
+        // lo abre; devuelve false si no hay ninguno.
+        let opened = false
         try {
-            files = fs.readdirSync(crashDir, { withFileTypes: true })
-                .filter(function(f) { return f.isFile() && f.name.toLowerCase().endsWith('.txt') })
-                .map(function(f) {
-                    const full = path.join(crashDir, f.name)
-                    let mtime = 0
-                    try { mtime = fs.statSync(full).mtimeMs } catch (e) {}
-                    return { full, mtime }
-                })
+            opened = await api.instances.openLatestCrashReport(this.currentInstance.name)
         } catch (e) {
-            files = []
+            opened = false
         }
 
-        if (!files.length) {
-            this.showToast(t('home.more.crashes.empty'))
-            return
-        }
-        files.sort(function(a, b) { return b.mtime - a.mtime })
-        ipcRenderer.send('storage-open-folder', files[0].full)
+        if (!opened) this.showToast(t('home.more.crashes.empty'))
     }
 
     // "Modo seguro" real de Mojang: resetea gráficos/distancia de render y
@@ -511,10 +473,10 @@ class Home {
     // la verificación de archivos), así que es seguro editarlo directo acá.
     async applySafeVideoSettings(instanceName) {
         try {
-            const instancesRoot = await ipcRenderer.invoke('storage-get-instances-path')
-            const optionsPath = path.join(instancesRoot, 'instances', instanceName, 'options.txt')
-            const existed = fs.existsSync(optionsPath)
-            const original = existed ? fs.readFileSync(optionsPath, 'utf-8') : ''
+            // readOptions devuelve null si options.txt todavía no existe.
+            const current = await api.instances.readOptions(instanceName)
+            const existed = current !== null
+            const original = existed ? current : ''
 
             const safeOverrides = {
                 fancyGraphics: 'false',
@@ -537,9 +499,8 @@ class Home {
                 if (!seen.has(key)) patched.push(key + ':' + safeOverrides[key])
             }
 
-            fs.mkdirSync(path.dirname(optionsPath), { recursive: true })
-            fs.writeFileSync(optionsPath, patched.join('\n'), 'utf-8')
-            return { optionsPath, original, existed }
+            await api.instances.writeOptions(instanceName, patched.join('\n'))
+            return { original, existed }
         } catch (e) {
             console.error('[SafeMode] No se pudo aplicar la configuración segura:', e)
             this.showToast(t('home.more.safeMode.error'), 'error')
@@ -550,8 +511,8 @@ class Home {
     async restoreSafeVideoSettings(instanceName, backup) {
         if (!backup) return
         try {
-            if (backup.existed) fs.writeFileSync(backup.optionsPath, backup.original, 'utf-8')
-            else fs.rmSync(backup.optionsPath, { force: true })
+            if (backup.existed) await api.instances.writeOptions(instanceName, backup.original)
+            else await api.instances.deleteOptions(instanceName)
         } catch (e) {
             console.error('[SafeMode] No se pudo restaurar options.txt:', e)
         }
@@ -662,20 +623,19 @@ class Home {
     // ACTUALIZACIÓN DE MODPACK (hash del manifiesto, ver comentario arriba)
     // ══════════════════════════════════════════════════════
 
-    async fetchManifestHash(url) {
-        if (!url) return null
+    // Rust descarga el manifiesto de la instancia (su campo url, tomado de
+    // /instances) y devuelve su SHA-1. La UI ya no le pasa ninguna URL.
+    async fetchManifestHash(instance) {
+        if (!instance || !instance.url) return null
         try {
-            const res = await nodeFetch(url)
-            if (!res.ok) return null
-            const text = await res.text()
-            return crypto.createHash('sha1').update(text).digest('hex')
+            return await api.instances.manifestHash(instance.name)
         } catch (e) {
             return null
         }
     }
 
     async checkInstanceUpdate(instance) {
-        const hash = await this.fetchManifestHash(instance.url)
+        const hash = await this.fetchManifestHash(instance)
         if (!hash) return false
 
         const stored = await this.db.readData('modpackVersion', instance.name)
@@ -754,21 +714,27 @@ class Home {
     // JVM. Se fuerza verify:true y se mata el proceso apenas arranca
     // (evento 'data'), así el usuario ve la descarga/verificación pero el
     // juego no llega a jugarse de verdad.
+    //
+    // ── Versión Tauri ──────────────────────────────────────────────────
+    // El lanzamiento ya no ocurre en la UI: lo hace Rust (api.game) y acá solo
+    // se refleja el progreso. La versión Electron armaba en este método el
+    // objeto de opciones de minecraft-java-core (ruta, loader, memoria, Java,
+    // argumentos) y parchaba child_process.spawn para poder matar el proceso.
+    // Esa lógica, con todos sus comentarios de casos borde (Forge relanzando
+    // el JVM, normalizeLoaderBuild, taskkill /T, verifyOnly), sigue intacta en
+    // src/assets/js/panels/home.js y es la referencia para implementar
+    // game_launch y game_kill en Rust (docs/api-contract.md, sección 6).
     async startGame(opts = {}) {
         const { safeMode = false, skipVerify = false, verifyOnly = false } = opts
 
         // Guardia de reentrada: un segundo click en JUGAR (o el auto-repeat
         // de Enter vía makeKeyActivatable) antes del primer await de más
-        // abajo entraría acá una segunda vez en paralelo, armando un segundo
-        // parche de child_process.spawn encima del primero y dejando
-        // cpModule.spawn permanentemente envuelto cuando el más nuevo se
-        // "restaura" al que ya no es el original. Se corta acá, síncrono,
-        // antes de cualquier await.
+        // abajo entraría acá una segunda vez en paralelo y pediría lanzar el
+        // juego dos veces. Se corta acá, síncrono, antes de cualquier await.
         if (this.gameStarting) return
         this.gameStarting = true
 
         const self = this
-        let launch = new Launch()
         let configClient = await this.db.readData('configClient')
         let authenticator = await this.db.readData('accounts', configClient.account_selected)
         // Sin el uuid, el backend no tiene forma de saber quién pregunta y
@@ -796,91 +762,16 @@ class Home {
         const forceCloseBtn = document.getElementById('force-close-btn')
         let playStartedAt   = null
 
-        // minecraft-java-core no expone el proceso de Java que arranca
-        // (revisé el código fuente instalado: Launch.js lo crea con
-        // child_process.spawn y lo guarda solo en una variable local, no lo
-        // devuelve ni lo emite en ningún evento). Como corre en el mismo
-        // proceso de Node que este renderer, se puede interceptar la
-        // siguiente llamada a spawn() para quedarse con la referencia real
-        // y poder matarlo — es la única forma de tener un botón de "forzar
-        // cierre" real dado lo que la librería expone hoy.
-        const cpModule = require('child_process')
-        const originalSpawn = cpModule.spawn
-        let spawnPatched = true
-        let minecraftProcess = null
-        // OJO: no desparchar acá en el primer spawn() — para instancias con
-        // Forge/loader, minecraft-java-core llama spawn() primero para CADA
-        // processor del parcheador (Minecraft-Loader/patcher.js) antes de
-        // spawnear el JVM real del juego (Launch.js). Si se restaura
-        // cpModule.spawn en la primera llamada, se termina capturando un
-        // proceso del parcheador (que ya cerró) en vez del juego, y
-        // "Forzar cierre" queda muerto para cualquier partida que necesitó
-        // parchear. Se sigue actualizando minecraftProcess en cada spawn()
-        // — el último en pisar la referencia es siempre el correcto — y
-        // recién se desparcha en 'data' (juego ya arrancó) o en
-        // 'close'/'error' más abajo.
-        cpModule.spawn = function(...args) {
-            const proc = originalSpawn.apply(cpModule, args)
-            minecraftProcess = proc
-            return proc
-        }
-        function unpatchSpawn() {
-            if (spawnPatched) {
-                spawnPatched = false
-                cpModule.spawn = originalSpawn
-            }
-        }
-
-        // taskkill /F /T en vez de child.kill(): mata el árbol de procesos
-        // completo (el proceso capturado + cualquier hijo), más robusto que
-        // matar solo el PID exacto si Forge/NeoForge relanza el JVM durante
-        // su propio arranque. En otras plataformas child.kill() ya alcanza.
-        //
-        // OJO — si "Forzar cierre" sigue sin matar el juego después de este
-        // cambio: mirar este log en DevTools (Ctrl+Shift+I). Si el PID que
-        // loguea ya no existe cuando se hace click (o taskkill dice "no se
-        // encontró el proceso"), es que el JVM inicial se relanzó a sí mismo
-        // y el proceso real del juego quedó en un PID que nunca capturamos —
-        // eso necesitaría matar por nombre de proceso en vez de por PID.
+        // El proceso de Java es propiedad de Rust: "Forzar cierre" solo le
+        // pide que lo mate (árbol de procesos completo, igual que antes).
         function killMinecraftProcess() {
-            console.log('[force-close] click detectado, minecraftProcess:', minecraftProcess ? minecraftProcess.pid : null)
-            if (minecraftProcess) {
-                console.log('[force-close] matando PID', minecraftProcess.pid)
-                if (process.platform === 'win32' && minecraftProcess.pid) {
-                    cpModule.exec(`taskkill /PID ${minecraftProcess.pid} /F /T`, (err, stdout, stderr) => {
-                        console.log('[force-close] taskkill resultado:', stdout || stderr || (err && err.message))
-                    })
-                } else {
-                    minecraftProcess.kill()
-                }
-            }
-            // Fallback para Forge/NeoForge: el bootstrap launcher (modlauncher
-            // + bootstraplauncher, ver los argumentos con
-            // "cpw.mods.bootstraplauncher") a veces relanza el JVM real con
-            // otros flags de módulos y el proceso ORIGINAL que nosotros
-            // spawneamos termina solo (dispara 'close' segundos después de
-            // arrancar, mucho antes de que el jugador cierre el juego de
-            // verdad — confirmado viendo el log). El juego real queda
-            // corriendo en un proceso que nunca capturamos, así que
-            // minecraftProcess puede estar null o apuntar a un proceso ya
-            // muerto acá. Como respaldo, buscamos cualquier java(w).exe cuya
-            // línea de comando tenga el nombre de ESTA instancia (los .jar
-            // de sus mods están en el classpath, así que el nombre aparece
-            // ahí) y lo matamos también — cubre tanto el caso normal como
-            // el del relanzamiento.
-            if (process.platform === 'win32' && options && options.name) {
-                const safeName = String(options.name).replace(/'/g, "''")
-                const psCmd = `Get-CimInstance Win32_Process | Where-Object { ($_.Name -eq 'javaw.exe' -or $_.Name -eq 'java.exe') -and $_.CommandLine -like '*${safeName}*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }`
-                cpModule.exec(`powershell -NoProfile -Command "${psCmd}"`, (err, stdout, stderr) => {
-                    console.log('[force-close] fallback por línea de comando:', stdout || stderr || (err && err.message) || '(sin salida — no encontró nada que matar, o ya estaba muerto)')
-                })
-            }
+            console.log('[force-close] cierre forzado solicitado')
+            api.game.kill()
         }
 
         // El botón es el mismo elemento del DOM entre partidas: si no se
-        // saca el listener anterior, cada nueva partida apila uno más
-        // (inofensivo porque los viejos apuntan a un proceso ya nulo, pero
-        // sucio). Se guarda la referencia en el propio elemento para poder
+        // saca el listener anterior, cada nueva partida apila uno más.
+        // Se guarda la referencia en el propio elemento para poder
         // reemplazarlo limpio cada vez.
         if (forceCloseBtn._killHandler) {
             forceCloseBtn.removeEventListener('click', forceCloseBtn._killHandler)
@@ -888,97 +779,78 @@ class Home {
         forceCloseBtn._killHandler = killMinecraftProcess
         forceCloseBtn.addEventListener('click', forceCloseBtn._killHandler)
 
-        let opt = {
-            url: options.url,
-            authenticator: authenticator,
-            timeout: 10000,
-            path: `${await appdata()}/${process.platform == 'darwin' ? this.config.dataDirectory : `.${this.config.dataDirectory}`}`,
-            instance: options.name,
-            version: options.loader.minecraft_version,
-            detached: configClient.launcher_config.closeLauncher == "close-all" ? false : true,
-            downloadFileMultiple: configClient.launcher_config.download_multi,
-            intelEnabledMac: configClient.launcher_config.intelEnabledMac,
-            loader: {
-                type: options.loader.loader_type,
-                build: normalizeLoaderBuild(options.loader),
-                enable: options.loader.loader_type == 'none' ? false : true
-            },
-            verify: verifyOnly ? true : (skipVerify ? false : options.verify),
-            ignored: [...options.ignored],
-            java: { path: configClient.java_config.java_path },
-            JVM_ARGS:  options.jvm_args  ? options.jvm_args  : [],
-            GAME_ARGS: options.game_args ? options.game_args : [],
-            screen: {
-                width:  configClient.game_config.screen_size.width,
-                height: configClient.game_config.screen_size.height
-            },
-            memory: {
-                min: `${configClient.java_config.java_memory.min * 1024}M`,
-                max: `${configClient.java_config.java_memory.max * 1024}M`
-            }
+        // Los eventos del lanzamiento llegan desde Rust. El emisor de
+        // minecraft-java-core era uno nuevo por partida; las suscripciones de
+        // Tauri en cambio persisten, así que se sueltan las de la partida
+        // anterior antes de registrar las nuevas (si no, se apilarían).
+        if (this.gameUnlisteners) this.gameUnlisteners.forEach(function(unlisten) { unlisten() })
+        const unlisteners = []
+        this.gameUnlisteners = unlisteners
+        function onGame(event, handler) {
+            unlisteners.push(api.game.on(event, handler))
         }
-
-        launch.Launch(opt)
 
         playBtn.style.display = 'none'
         if (moreWrap) moreWrap.style.display = 'none'
         instanceRail.style.display = 'none'
         infoBox.style.display = 'block'
         progressBar.style.display = ''
-        ipcRenderer.send('main-window-progress-load')
+        api.window.setProgressIndeterminate()
 
-        launch.on('extract', function(e) {
-            ipcRenderer.send('main-window-progress-load')
+        onGame('extract', function(e) {
+            api.window.setProgressIndeterminate()
             console.log(e)
         })
 
-        launch.on('progress', function(progress, size) {
+        onGame('progress', function(payload) {
+            const progress = payload.progress
+            const size = payload.size
             infoText.textContent = t('home.status.downloading') + ' ' + ((progress / size) * 100).toFixed(0) + '%'
-            ipcRenderer.send('main-window-progress', { progress, size })
+            api.window.setProgress(progress, size)
             progressBar.value = progress
             progressBar.max = size
         })
 
-        launch.on('check', function(progress, size) {
+        onGame('check', function(payload) {
+            const progress = payload.progress
+            const size = payload.size
             infoText.textContent = t('home.status.verifying') + ' ' + ((progress / size) * 100).toFixed(0) + '%'
-            ipcRenderer.send('main-window-progress', { progress, size })
+            api.window.setProgress(progress, size)
             progressBar.value = progress
             progressBar.max = size
         })
 
-        launch.on('estimated', function(time) {
+        onGame('estimated', function(time) {
             let h = Math.floor(time / 3600)
             let m = Math.floor((time - h * 3600) / 60)
             let s = Math.floor(time - h * 3600 - m * 60)
             console.log(h + 'h ' + m + 'm ' + s + 's')
         })
 
-        launch.on('speed', function(speed) {
+        onGame('speed', function(speed) {
             console.log((speed / 1067008).toFixed(2) + ' Mb/s')
         })
 
-        launch.on('patch', function(patch) {
+        onGame('patch', function(patch) {
             console.log(patch)
-            ipcRenderer.send('main-window-progress-load')
+            api.window.setProgressIndeterminate()
             infoText.textContent = t('home.status.patching')
         })
 
-        launch.on('data', function(e) {
+        onGame('data', function(e) {
             progressBar.style.display = 'none'
-            unpatchSpawn() // el proceso ya arrancó y quedó capturado, no hace falta seguir interceptando
             // La descarga/verificación terminó bien: el manifiesto que se
             // acaba de usar queda como "conocido" para esta instancia, así
             // que la próxima vez el botón vuelve a decir JUGAR en vez de
             // ACTUALIZAR (a menos que el manifiesto vuelva a cambiar).
-            self.fetchManifestHash(options.url).then(function(hash) {
+            self.fetchManifestHash(options).then(function(hash) {
                 if (hash) self.db.updateData('modpackVersion', { hash }, options.name)
             })
 
             if (verifyOnly) {
                 // "Verificar archivos": la descarga/verificación ya
                 // terminó (es lo único que interesaba) — se mata el JVM
-                // recién arrancado antes de que llegue a mostrar nada,
-                // minecraft-java-core no tiene un modo "solo verificar".
+                // recién arrancado antes de que llegue a mostrar nada.
                 killMinecraftProcess()
                 return
             }
@@ -986,30 +858,28 @@ class Home {
             playStartedAt = Date.now()
             forceCloseBtn.style.display = 'flex'
             if (configClient.launcher_config.closeLauncher == 'close-launcher') {
-                ipcRenderer.send('discord-rpc-destroy')
-                ipcRenderer.send('main-window-hide')
+                api.discord.destroy()
+                api.window.hide()
             }
             new logger('Minecraft', '#36b030')
-            ipcRenderer.send('main-window-progress-load')
+            api.window.setProgressIndeterminate()
             infoText.textContent = t('home.status.playing')
             console.log(e)
         })
 
-        launch.on('close', async function(code) {
+        onGame('close', async function(code) {
             if (configClient.launcher_config.closeLauncher == 'close-launcher') {
-                ipcRenderer.send('main-window-show')
-                ipcRenderer.send('discord-rpc-init')
+                api.window.show()
+                api.discord.init()
             }
             if (playStartedAt) {
                 self.addPlaytime(options.name, Math.round((Date.now() - playStartedAt) / 1000))
                 playStartedAt = null
             }
             if (safeModeBackup) await self.restoreSafeVideoSettings(options.name, safeModeBackup)
-            unpatchSpawn()
-            minecraftProcess = null
             self.gameStarting = false
             forceCloseBtn.style.display = 'none'
-            ipcRenderer.send('main-window-progress-reset')
+            api.window.resetProgress()
             infoBox.style.display = 'none'
             playBtn.style.display = ''
             if (moreWrap) moreWrap.style.display = ''
@@ -1023,31 +893,39 @@ class Home {
             if (self.currentInstance) self.applyInstanceTheme(self.currentInstance)
         })
 
-        launch.on('error', async function(err) {
+        // Mismo manejo para el evento 'error' y para un rechazo directo de
+        // api.game.launch (por ejemplo NOT_IMPLEMENTED mientras no esté portado).
+        async function onLaunchError(err) {
             console.log('[Launch Error]', err)
             let errorMsg = err ? (err.error || err.message || JSON.stringify(err)) : 'Error desconocido'
             let popupError = new popup()
             popupError.openPopup({ title: 'Error', content: errorMsg, color: 'red', options: true })
             if (configClient.launcher_config.closeLauncher == 'close-launcher') {
-                ipcRenderer.send('main-window-show')
+                api.window.show()
             }
             if (playStartedAt) {
                 self.addPlaytime(options.name, Math.round((Date.now() - playStartedAt) / 1000))
                 playStartedAt = null
             }
             if (safeModeBackup) await self.restoreSafeVideoSettings(options.name, safeModeBackup)
-            unpatchSpawn()
-            minecraftProcess = null
             self.gameStarting = false
             forceCloseBtn.style.display = 'none'
-            ipcRenderer.send('main-window-progress-reset')
+            api.window.resetProgress()
             infoBox.style.display = 'none'
             playBtn.style.display = ''
             if (moreWrap) moreWrap.style.display = ''
             instanceRail.style.display = ''
             infoText.textContent = t('home.status.verifying')
             new logger(pkg.name, '#7289da')
-        })
+        }
+
+        onGame('error', onLaunchError)
+
+        // Recién con todas las suscripciones activas se pide el lanzamiento,
+        // para no perder los primeros eventos. Solo viajan el nombre de la
+        // instancia y dos banderas: Rust arma el resto.
+        await Promise.all(unlisteners.map(function(unlisten) { return unlisten.ready }))
+        api.game.launch({ instance: options.name, skipVerify, verifyOnly }).catch(onLaunchError)
     }
 
     // ══════════════════════════════════════════════════════
@@ -1057,9 +935,7 @@ class Home {
     async checkUpdate() {
         try {
             const version = pkg.version
-            const res = await nodeFetch('https://api.github.com/repos/GhanxocS/MetalDaze-Launcher/releases/latest')
-            if (!res.ok) return
-            const data = await res.json()
+            const data = await api.updater.latestRelease()
             const latest = data.tag_name ? data.tag_name.replace('v', '') : null
             if (!latest) return
 

@@ -2,7 +2,7 @@
  * @author Luuxis
  * Luuxis License v1.0 (voir fichier LICENSE pour les détails en FR/EN)
  */
-const nodeFetch = require('node-fetch')
+import api from '../../api.js'
 
 export class skin2D {
     async creatHeadTexture(data) {
@@ -23,9 +23,8 @@ export class skin2D {
 
 async function getData(data) {
     if (data.startsWith('http')) {
-        let response = await nodeFetch(data);
-        let buffer = await response.buffer();
-        data = `data:image/png;base64,${await buffer.toString('base64')}`;
+        // Rust descarga la textura y la devuelve ya como data:image/png;base64,…
+        data = await api.skins.fetchTexture(data);
     }
     let img = new Image();
     img.src = data;

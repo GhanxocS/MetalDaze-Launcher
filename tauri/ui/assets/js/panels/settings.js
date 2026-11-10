@@ -5,8 +5,7 @@
  */
 
 import { changePanel, accountSelect, database, Slider, config, setStatus, popup, appdata, setBackground, setAccent, ACCENT_PRESETS, isHex, setTextScale, setHighContrast, setLanguage, updateAccountsCount } from '../utils.js'
-const { ipcRenderer } = require('electron');
-const os = require('os');
+import api from '../api.js';
 
 class Settings {
     static id = "settings";
@@ -103,7 +102,7 @@ class Settings {
                         let configClient = await this.db.readData('configClient')
                         configClient.account_selected = null
                         await this.db.updateData('configClient', configClient)
-                        setTimeout(() => ipcRenderer.send('main-window-login-size'), 50)
+                        setTimeout(() => api.window.setLoginSize(), 50)
                         setTimeout(() => changePanel('login'), 100)
                         return
                     }
@@ -129,7 +128,7 @@ class Settings {
 
                 if (accountEl.id == 'add') {
                     document.querySelector('.cancel-home').style.display = 'inline'
-                    setTimeout(() => ipcRenderer.send('main-window-login-size'), 50)
+                    setTimeout(() => api.window.setLoginSize(), 50)
                     setTimeout(() => changePanel('login'), 100)
                     return
                 }
@@ -170,8 +169,9 @@ class Settings {
 
     async ram() {
         let config = await this.db.readData('configClient');
-        let totalMem = Math.trunc(os.totalmem() / 1073741824 * 10) / 10;
-        let freeMem = Math.trunc(os.freemem() / 1073741824 * 10) / 10;
+        let memory = await api.system.memory();
+        let totalMem = Math.trunc(memory.total / 1073741824 * 10) / 10;
+        let freeMem = Math.trunc(memory.free / 1073741824 * 10) / 10;
 
         document.getElementById("total-ram").textContent = `${totalMem} GB`;
         document.getElementById("free-ram").textContent = `${freeMem} GB`;
@@ -221,7 +221,7 @@ class Settings {
 
     async javaPath() {
         let javaPathText = document.querySelector(".java-path-txt")
-        javaPathText.textContent = `${await appdata()}/${process.platform == 'darwin' ? this.config.dataDirectory : `.${this.config.dataDirectory}`}/runtime`;
+        javaPathText.textContent = `${await appdata()}/${api.system.platform == 'darwin' ? this.config.dataDirectory : `.${this.config.dataDirectory}`}/runtime`;
 
         let configClient = await this.db.readData('configClient')
         let javaPath = configClient?.java_config?.java_path || 'Utilizar la versión de Java incluida con el lanzador';
@@ -230,18 +230,20 @@ class Settings {
         javaPathInputTxt.value = javaPath;
 
         document.querySelector(".java-path-set").addEventListener("click", async () => {
-            javaPathInputFile.value = '';
-            javaPathInputFile.click();
-            await new Promise((resolve) => {
-                let interval;
-                interval = setInterval(() => {
-                    if (javaPathInputFile.value != '') resolve(clearInterval(interval));
-                }, 100);
-            });
+            // Diálogo nativo de Rust: el <input type="file"> de la versión Electron
+            // dependía de File.path, que solo existe en Electron. Devuelve la ruta
+            // elegida o null si se cancela.
+            let file;
+            try {
+                file = await api.dialog.pickJavaExecutable();
+            } catch (err) {
+                console.error(err);
+                return;
+            }
+            if (!file) return;
 
-            if (javaPathInputFile.value.replace(".exe", '').endsWith("java") || javaPathInputFile.value.replace(".exe", '').endsWith("javaw")) {
+            if (file.replace(".exe", '').endsWith("java") || file.replace(".exe", '').endsWith("javaw")) {
                 let configClient = await this.db.readData('configClient')
-                let file = javaPathInputFile.files[0].path;
                 javaPathInputTxt.value = file;
                 configClient.java_config.java_path = file
                 await this.db.updateData('configClient', configClient);
@@ -529,7 +531,7 @@ class Settings {
         // El main process resuelve %appdata%/.MetalDaze y lo devuelve.
         let instancesPath = ''
         try {
-            instancesPath = await ipcRenderer.invoke('storage-get-instances-path')
+            instancesPath = await api.paths.instances()
             pathEl.value = instancesPath
         } catch (err) {
             pathEl.value = 'No se pudo obtener la ruta'
@@ -538,12 +540,12 @@ class Settings {
 
         // ── 2. Abrir carpeta al pulsar el botón ──────────────────────────
         openBtn.addEventListener('click', () => {
-            if (instancesPath) ipcRenderer.send('storage-open-folder', instancesPath)
+            if (instancesPath) api.instances.openRoot()
         })
 
         // ── 3. Obtener info de disco y tamaño de carpeta ─────────────────
         try {
-            const info = await ipcRenderer.invoke('storage-get-info', instancesPath)
+            const info = await api.instances.storageInfo()
             // info = { instancesSize: bytes, diskFree: bytes, diskTotal: bytes }
 
             sizeEl.textContent  = this.formatBytes(info.instancesSize)
@@ -575,41 +577,35 @@ class Settings {
     // ══════════════════════════════════════════════════════════════
  
     async gameSettings() {
-        const path = require('path')
-        const fs   = require('fs')
+        // Versión Tauri: la UI ya no lee ni escribe el disco. Las instancias se
+        // identifican por nombre de carpeta y Rust arma la ruta real de su
+        // options.txt (<instancias>/instances/<nombre>/options.txt).
 
-        // Misma ruta que storage-get-instances-path (app.js) — evita mantener
-        // el path de .MetalDaze hardcodeado por duplicado en main y renderer.
-        const instancesRoot = await ipcRenderer.invoke('storage-get-instances-path')
-        const INSTANCES_DIR = path.join(instancesRoot, 'instances')
-
-
-        // ── Parsear options.txt ──────────────────────────────────────────
-        function parseOptions(filePath) {
+        // ── Parsear el texto de options.txt ──────────────────────────────
+        function parseOptions(text) {
             const opts = {}
-            try {
-                const lines = fs.readFileSync(filePath, 'utf-8').split('\n')
-                for (const line of lines) {
-                    const idx = line.indexOf(':')
-                    if (idx === -1) continue
-                    const key = line.substring(0, idx).trim()
-                    const val = line.substring(idx + 1).trim()
-                    opts[key] = val
-                }
-            } catch(e) {}
+            for (const line of text.split('\n')) {
+                const idx = line.indexOf(':')
+                if (idx === -1) continue
+                const key = line.substring(0, idx).trim()
+                const val = line.substring(idx + 1).trim()
+                opts[key] = val
+            }
             return opts
         }
- 
+
         // ── Escribir options.txt (preserva todas las líneas) ─────────────
-        function writeOptions(filePath, changes) {
+        async function writeOptions(instanceName, changes) {
             try {
                 let lines = []
                 try {
-                    lines = fs.readFileSync(filePath, 'utf-8').split('\n')
+                    const text = await api.instances.readOptions(instanceName)
+                    // null: el archivo no existe aún, se crea desde cero
+                    if (text !== null) lines = text.split('\n')
                 } catch(e) {
-                    // archivo no existe aún, se crea desde cero
+                    // no se pudo leer: se trata igual que si no existiera
                 }
- 
+
                 // Actualizar las líneas existentes
                 const updated = new Set()
                 lines = lines.map(function(line) {
@@ -622,41 +618,40 @@ class Settings {
                     }
                     return line
                 })
- 
+
                 // Agregar las que no existían
                 for (const key of Object.keys(changes)) {
                     if (!updated.has(key)) {
                         lines.push(key + ':' + changes[key])
                     }
                 }
- 
-                fs.writeFileSync(filePath, lines.join('\n'), 'utf-8')
+
+                await api.instances.writeOptions(instanceName, lines.join('\n'))
                 return true
             } catch(e) {
-                console.error('[gameSettings] Error escribiendo ' + filePath + ':', e)
+                console.error('[gameSettings] Error escribiendo options.txt de ' + instanceName + ':', e)
                 return false
             }
         }
- 
-        // ── Obtener lista de instancias ──────────────────────────────────
-        function getInstances() {
+
+        // ── Obtener lista de instancias (nombres de carpeta) ─────────────
+        async function getInstances() {
             try {
-                return fs.readdirSync(INSTANCES_DIR, { withFileTypes: true })
-                    .filter(function(d) { return d.isDirectory() })
-                    .map(function(d) { return path.join(INSTANCES_DIR, d.name, 'options.txt') })
+                return await api.instances.list()
             } catch(e) { return [] }
         }
- 
+
         // ── Leer valores actuales (primera instancia disponible) ─────────
         let currentOpts = {}
-        const instances = getInstances()
-        for (const optPath of instances) {
-            if (fs.existsSync(optPath)) {
-                currentOpts = parseOptions(optPath)
+        const instances = await getInstances()
+        for (const instanceName of instances) {
+            let text = null
+            try { text = await api.instances.readOptions(instanceName) } catch(e) {}
+            if (text !== null) {
+                currentOpts = parseOptions(text)
                 break
             }
         }
- 
         // ── Helpers de conversión ────────────────────────────────────────
         // FOV: Minecraft guarda entre -1.0 y 1.0 → nosotros mostramos 30–110
         function fovToDisplay(raw) {
@@ -726,7 +721,7 @@ class Settings {
         const saveBtn  = document.getElementById('gs-save-btn')
         const statusEl = document.getElementById('gs-status')
  
-        saveBtn.addEventListener('click', function() {
+        saveBtn.addEventListener('click', async function() {
             const changes = {}
  
             // Recoger toggles
@@ -750,7 +745,7 @@ class Settings {
             })
  
             // Escribir en todas las instancias
-            const targets = getInstances()
+            const targets = await getInstances()
  
             if (targets.length === 0) {
                 statusEl.textContent = 'No se encontraron instancias.'
@@ -760,8 +755,8 @@ class Settings {
  
             let ok = 0
             let fail = 0
-            for (const optPath of targets) {
-                if (writeOptions(optPath, changes)) ok++
+            for (const instanceName of targets) {
+                if (await writeOptions(instanceName, changes)) ok++
                 else fail++
             }
  
