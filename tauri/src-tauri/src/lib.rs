@@ -10,6 +10,10 @@ use commands::{auth, backend, db, stubs, system, window};
 
 pub fn run() {
     tauri::Builder::default()
+        // Igual que requestSingleInstanceLock() en Electron: un segundo launcher
+        // se cierra solo, sin tocar al que ya está abierto (que puede estar
+        // oculto a propósito mientras el juego corre). Debe registrarse primero.
+        .plugin(tauri_plugin_single_instance::init(|_app, _args, _cwd| {}))
         .manage(db::DbLock::default())
         .manage(backend::Backend::new())
         .setup(|app| {

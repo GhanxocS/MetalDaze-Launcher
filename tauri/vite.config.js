@@ -54,6 +54,9 @@ export default defineConfig({
                 index: resolve(here, 'ui/index.html'),
                 launcher: resolve(here, 'ui/launcher.html'),
             },
+            // La UI usa el nombre de las clases de panel en sus registros
+            // ("Initializing Login Panel..."): no dejar que la minificación los cambie.
+            output: { keepNames: true },
         },
     },
 })
