@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-window-reset-progress"
+description = "Enables the window_reset_progress command without any pre-configured scope."
+commands.allow = ["window_reset_progress"]
+
+[[permission]]
+identifier = "deny-window-reset-progress"
+description = "Denies the window_reset_progress command without any pre-configured scope."
+commands.deny = ["window_reset_progress"]

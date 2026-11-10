@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-instances-write-options"
+description = "Enables the instances_write_options command without any pre-configured scope."
+commands.allow = ["instances_write_options"]
+
+[[permission]]
+identifier = "deny-instances-write-options"
+description = "Denies the instances_write_options command without any pre-configured scope."
+commands.deny = ["instances_write_options"]

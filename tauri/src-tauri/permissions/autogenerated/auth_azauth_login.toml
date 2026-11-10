@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-auth-azauth-login"
+description = "Enables the auth_azauth_login command without any pre-configured scope."
+commands.allow = ["auth_azauth_login"]
+
+[[permission]]
+identifier = "deny-auth-azauth-login"
+description = "Denies the auth_azauth_login command without any pre-configured scope."
+commands.deny = ["auth_azauth_login"]

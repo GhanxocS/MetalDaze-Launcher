@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-instances-read-options"
+description = "Enables the instances_read_options command without any pre-configured scope."
+commands.allow = ["instances_read_options"]
+
+[[permission]]
+identifier = "deny-instances-read-options"
+description = "Denies the instances_read_options command without any pre-configured scope."
+commands.deny = ["instances_read_options"]

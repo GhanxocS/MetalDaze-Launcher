@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-path-instances"
+description = "Enables the path_instances command without any pre-configured scope."
+commands.allow = ["path_instances"]
+
+[[permission]]
+identifier = "deny-path-instances"
+description = "Denies the path_instances command without any pre-configured scope."
+commands.deny = ["path_instances"]

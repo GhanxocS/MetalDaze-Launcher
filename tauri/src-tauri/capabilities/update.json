@@ -1,0 +1,27 @@
+{
+    "$schema": "../gen/schemas/desktop-schema.json",
+    "identifier": "update",
+    "description": "Ventana de actualización (splash): tema, lectura de la configuración local, comprobación del backend, actualizador y apertura de la ventana principal. No puede escribir datos, lanzar el juego ni tocar cuentas.",
+    "local": true,
+    "windows": ["update"],
+    "permissions": [
+        "core:event:allow-listen",
+        "core:event:allow-unlisten",
+
+        "allow-window-close",
+        "allow-window-set-progress",
+        "allow-window-set-progress-indeterminate",
+        "allow-window-reset-progress",
+        "allow-window-open-devtools",
+        "allow-window-open-main",
+
+        "allow-theme-is-dark",
+        "allow-db-read",
+        "allow-backend-get-config",
+
+        "allow-shell-open-external",
+        "allow-updater-check",
+        "allow-updater-start",
+        "allow-updater-latest-release"
+    ]
+}

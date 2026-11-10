@@ -1,0 +1,3 @@
+# Generado por cargo / tauri-build
+/target/
+/gen/schemas/

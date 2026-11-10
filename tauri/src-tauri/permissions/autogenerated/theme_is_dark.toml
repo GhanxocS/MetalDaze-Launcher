@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-theme-is-dark"
+description = "Enables the theme_is_dark command without any pre-configured scope."
+commands.allow = ["theme_is_dark"]
+
+[[permission]]
+identifier = "deny-theme-is-dark"
+description = "Denies the theme_is_dark command without any pre-configured scope."
+commands.deny = ["theme_is_dark"]

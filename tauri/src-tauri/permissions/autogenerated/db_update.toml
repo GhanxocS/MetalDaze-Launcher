@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-db-update"
+description = "Enables the db_update command without any pre-configured scope."
+commands.allow = ["db_update"]
+
+[[permission]]
+identifier = "deny-db-update"
+description = "Denies the db_update command without any pre-configured scope."
+commands.deny = ["db_update"]

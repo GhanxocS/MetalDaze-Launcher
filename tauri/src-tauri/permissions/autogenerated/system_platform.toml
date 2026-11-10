@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-system-platform"
+description = "Enables the system_platform command without any pre-configured scope."
+commands.allow = ["system_platform"]
+
+[[permission]]
+identifier = "deny-system-platform"
+description = "Denies the system_platform command without any pre-configured scope."
+commands.deny = ["system_platform"]

@@ -41,10 +41,14 @@ function on(event, callback) {
     return unlisten
 }
 
-// Constantes resueltas al compilar (vite.config.js) y al cargar (plataforma).
+// Constantes resueltas al compilar (vite.config.js). La plataforma la inyecta
+// Rust al crear cada ventana (windows.rs), antes de que cargue la página.
+// OJO: este módulo no puede usar await de nivel superior. Eso volvería
+// asíncrona la carga de todos los módulos que lo importan y la pantalla de
+// actualización (index.js) se perdería el evento DOMContentLoaded.
 const pkg = __MD_PKG__
 const backgrounds = __MD_BACKGROUNDS__
-const platform = await invoke('system_platform')
+const platform = window.__MD_PLATFORM__
 
 const api = {
     pkg,

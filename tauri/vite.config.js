@@ -48,7 +48,6 @@ export default defineConfig({
         // "assets" ya lo ocupan los archivos estáticos de ui/public (css, fuentes,
         // imágenes); el JS empaquetado va aparte para no mezclarlos.
         assetsDir: 'bundle',
-        // api.js usa await de nivel superior (plataforma) — WebView2 lo soporta.
         target: 'es2022',
         rollupOptions: {
             input: {

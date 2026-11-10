@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-auth-microsoft-refresh"
+description = "Enables the auth_microsoft_refresh command without any pre-configured scope."
+commands.allow = ["auth_microsoft_refresh"]
+
+[[permission]]
+identifier = "deny-auth-microsoft-refresh"
+description = "Denies the auth_microsoft_refresh command without any pre-configured scope."
+commands.deny = ["auth_microsoft_refresh"]

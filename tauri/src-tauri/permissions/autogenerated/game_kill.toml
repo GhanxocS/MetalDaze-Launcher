@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-game-kill"
+description = "Enables the game_kill command without any pre-configured scope."
+commands.allow = ["game_kill"]
+
+[[permission]]
+identifier = "deny-game-kill"
+description = "Denies the game_kill command without any pre-configured scope."
+commands.deny = ["game_kill"]

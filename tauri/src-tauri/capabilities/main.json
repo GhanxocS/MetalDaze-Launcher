@@ -1,0 +1,71 @@
+{
+    "$schema": "../gen/schemas/desktop-schema.json",
+    "identifier": "main",
+    "description": "Ventana principal del launcher: solo los comandos del contrato window.api que usa (docs/api-contract.md). Sin acceso libre a archivos, shell ni red.",
+    "local": true,
+    "windows": ["main"],
+    "permissions": [
+        "core:event:allow-listen",
+        "core:event:allow-unlisten",
+        "core:window:allow-start-dragging",
+
+        "allow-window-minimize",
+        "allow-window-toggle-maximize",
+        "allow-window-close",
+        "allow-window-hide",
+        "allow-window-show",
+        "allow-window-set-login-size",
+        "allow-window-set-home-size",
+        "allow-window-set-progress",
+        "allow-window-set-progress-indeterminate",
+        "allow-window-reset-progress",
+        "allow-window-open-devtools",
+
+        "allow-theme-is-dark",
+        "allow-path-user-data",
+        "allow-path-app-data",
+        "allow-path-instances",
+        "allow-system-memory",
+
+        "allow-db-create",
+        "allow-db-read",
+        "allow-db-read-all",
+        "allow-db-update",
+        "allow-db-delete",
+
+        "allow-backend-get-config",
+        "allow-backend-get-instances",
+        "allow-backend-get-tags",
+        "allow-backend-get-news",
+        "allow-backend-register-player",
+
+        "allow-auth-microsoft-login",
+        "allow-auth-microsoft-refresh",
+        "allow-auth-offline-login",
+        "allow-auth-mojang-refresh",
+        "allow-auth-azauth-login",
+        "allow-auth-azauth-verify",
+
+        "allow-game-launch",
+        "allow-game-kill",
+
+        "allow-instances-list",
+        "allow-instances-read-options",
+        "allow-instances-write-options",
+        "allow-instances-delete-options",
+        "allow-instances-open-root",
+        "allow-instances-open-folder",
+        "allow-instances-open-latest-crash-report",
+        "allow-instances-storage-info",
+        "allow-instances-manifest-hash",
+        "allow-instances-screenshots",
+
+        "allow-shell-open-external",
+        "allow-dialog-pick-java",
+        "allow-server-status",
+        "allow-skins-fetch-texture",
+        "allow-discord-init",
+        "allow-discord-destroy",
+        "allow-updater-latest-release"
+    ]
+}

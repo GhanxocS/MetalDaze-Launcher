@@ -13,7 +13,10 @@
    `api.system.platform`, que son constantes.
 2. Un comando aún no portado **rechaza** con `{ code: 'NOT_IMPLEMENTED', message }`.
    Nunca devuelve datos falsos.
-3. Los demás errores rechazan con `{ code, message }` (`INVALID_ARGUMENT`, `IO`, `NETWORK`, `NOT_FOUND`).
+3. Los demás errores rechazan con `{ code, message }` (`INVALID_ARGUMENT`, `IO`, `NETWORK`, `WINDOW`).
+   Excepción: las funciones que reemplazan a un `ipcRenderer.send` ("dispara y olvida": todo `api.window`,
+   `api.discord`, `api.shell.openExternal`, `api.game.kill`, `api.updater.start`, `api.instances.openRoot` y
+   `openFolder`) **nunca rechazan**, igual que el original; el fallo solo queda registrado en la consola.
 4. Ningún comando acepta rutas de archivo ni comandos arbitrarios desde la UI. Los archivos
    se identifican por **nombre de instancia** (validado en Rust: sin `/`, `\`, `..` ni `:`),
    y la ruta real la arma Rust.
@@ -51,7 +54,7 @@ Actúan sobre la ventana que llama (principal o de actualización).
 | `api.paths.userData()` → `string` | `path_user_data` | `path-user-data` | ✅ |
 | `api.paths.appData()` → `string` | `path_app_data` | `appData` | ✅ |
 | `api.paths.instances()` → `string` | `path_instances` | `storage-get-instances-path` (`%APPDATA%\.MetalDaze`) | ✅ |
-| `api.system.platform` (`'win32'`/`'darwin'`/`'linux'`) | constante al cargar (`system_platform`) | `process.platform`, `os.platform()` | ✅ |
+| `api.system.platform` (`'win32'`/`'darwin'`/`'linux'`) | constante que Rust inyecta al crear la ventana (no es un comando) | `process.platform`, `os.platform()` | ✅ |
 | `api.system.memory()` → `{ total, free }` (bytes) | `system_memory` | `os.totalmem()`, `os.freemem()` | ✅ |
 | `api.pkg` → `{ name, version, url, repository }` | constante de compilación (Vite) | `require('../package.json')` | ✅ |
 | `api.backgrounds` → `{ dark: [], light: [], easterEgg: [] }` | constante de compilación (Vite) | `fs.existsSync`/`fs.readdirSync` de `assets/images/background/*` | ✅ |
@@ -99,7 +102,7 @@ pasan a guardarse fuera del alcance de la UI.
 |---|---|---|---|
 | `microsoftLogin()` → cuenta o `'cancel'` | `auth_microsoft_login` | `Microsoft-window` (`new Microsoft(client_id).getAuth()`). El `client_id` lo toma Rust de `/config` | ⏳ Fase 2 |
 | `microsoftRefresh(account)` | `auth_microsoft_refresh` | `new Microsoft(client_id).refresh(account)` | ⏳ Fase 2 |
-| `offlineLogin(name)` | `auth_offline_login` | `Mojang.login(name)` | ⏳ Fase 3 |
+| `offlineLogin(name)` | `auth_offline_login` | `Mojang.login(name)` sin contraseña: cuenta local con identificador aleatorio, sin red | ✅ |
 | `mojangRefresh(account)` | `auth_mojang_refresh` | `Mojang.refresh(account)` | ⏳ Fase 3 |
 | `azauthLogin(email, password, a2f?)` | `auth_azauth_login` | `new AZauth(url).login(...)` | ⏳ Fase 3 |
 | `azauthVerify(account)` | `auth_azauth_verify` | `new AZauth(url).verify(account)` | ⏳ Fase 3 |
@@ -111,9 +114,9 @@ Reemplaza `Launch` de `minecraft-java-core` y el parche a `child_process.spawn` 
 
 | Función | Comando Rust | Reemplaza | Estado |
 |---|---|---|---|
-| `launch({ instance, safeMode, skipVerify, verifyOnly })` | `game_launch` | `new Launch().Launch(opt)`. Solo recibe el nombre de la instancia y tres banderas; Rust arma URL, rutas, Java, memoria y argumentos a partir de `/instances` y de `configClient` | ⏳ Fase 2/3 |
+| `launch({ instance, skipVerify, verifyOnly })` | `game_launch` | `new Launch().Launch(opt)`. Solo recibe el nombre de la instancia y dos banderas; Rust arma URL, rutas, Java, memoria y argumentos a partir de `/instances` y de `configClient` (referencia: `startGame` en `src/assets/js/panels/home.js`). El modo seguro lo sigue aplicando la UI con `api.instances.*Options` | ⏳ Fase 2/3 |
 | `kill()` | `game_kill` | `taskkill /PID … /F /T` + respaldo por línea de comando con PowerShell | ⏳ Fase 2/3 |
-| `on(evento, cb)` → `unlisten` | eventos `game://<evento>` | `launch.on(...)`: `progress(progress, size)`, `check(progress, size)`, `extract`, `patch`, `estimated(segundos)`, `speed(bytes/s)`, `data(texto)`, `close(código)`, `error({ error \| message })` | ⏳ Fase 2/3 |
+| `on(evento, cb)` → `unlisten` | eventos `game://<evento>` | `launch.on(...)`. Cada evento lleva **un** dato: `progress` y `check` → `{ progress, size }`; `extract` y `patch` → texto; `estimated` → segundos; `speed` → bytes/s; `data` → texto; `close` → código; `error` → `{ error \| message }` | ⏳ Fase 2/3 |
 
 ## 7. Instancias en disco — `api.instances`
 
@@ -144,7 +147,7 @@ Reemplaza los usos de `fs`/`path` sobre `%APPDATA%\.MetalDaze\instances\<nombre>
 | `api.discord.init()` / `destroy()` | `discord_init` / `discord_destroy` | `discord-rpc-init` / `-destroy` | ⏳ Fase 2 |
 | `api.updater.check()` | `updater_check` | `update-app` (`autoUpdater.checkForUpdates()`) | ⏳ Fase 2 |
 | `api.updater.start()` | `updater_start` | `start-update` | ⏳ Fase 2 |
-| `api.updater.on(evento, cb)` → `unlisten` | eventos `updater://<evento>` | `updateAvailable`, `update-not-available`, `download-progress({ transferred, total })`, `error` | ⏳ Fase 2 |
+| `api.updater.on(evento, cb)` → `unlisten` | eventos `updater://<evento>` | mismos nombres que en Electron: `updateAvailable`, `update-not-available`, `download-progress` (`{ transferred, total }`), `error` | ⏳ Fase 2 |
 | `api.updater.latestRelease()` → `{ tag_name, html_url, assets }` | `updater_latest_release` | `nodeFetch('https://api.github.com/repos/GhanxocS/MetalDaze-Launcher/releases/latest')` (`home.js`) y la búsqueda de instalador para macOS/Linux (`index.js`) | ⏳ Fase 2 |
 
 ## 9. Inventario: módulos de Node por archivo → función del contrato

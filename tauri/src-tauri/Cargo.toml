@@ -1,0 +1,30 @@
+[package]
+name = "metaldaze-launcher"
+version = "2.0.0"
+description = "MetalDaze Launcher"
+authors = ["ITakerMetal/MetalDazeEstudio"]
+edition = "2021"
+
+[lib]
+name = "metaldaze_launcher_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+# preserve_order: el backend devuelve /instances como objeto y el orden de sus
+# claves es el orden en que la UI muestra las instancias.
+serde_json = { version = "1", features = ["preserve_order"] }
+reqwest = { version = "0.12", features = ["json"] }
+sysinfo = "0"
+uuid = { version = "1", features = ["v4"] }
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true
