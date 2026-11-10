@@ -1,0 +1,3 @@
+# El código fuente viene de GitHub con saltos de línea LF. Se fija LF para que
+# git no los convierta a CRLF en Windows y no aparezcan diferencias falsas.
+* text=auto eol=lf

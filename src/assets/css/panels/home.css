@@ -1,0 +1,774 @@
+/* ============================================================
+   MetalDaze Launcher — Home Panel REWORK v4.0 (XMB-style)
+   ============================================================ */
+
+:root {
+    --topnav-h: 88px;
+}
+
+body, html { overflow: hidden; margin: 0; padding: 0; }
+.panels, .panel { overflow: hidden; }
+
+.home {
+    font-family: 'Barlow', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    position: relative;
+}
+
+/* ══ FONDO DINÁMICO POR INSTANCIA ══ */
+.home-bg {
+    position: fixed;
+    inset: 0;
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    transition: background-image 0.6s ease;
+    z-index: 0;
+}
+
+.home-bg::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+        linear-gradient(to top, rgba(10,10,10,0.96) 0%, rgba(10,10,10,0.55) 45%, rgba(10,10,10,0.25) 75%, rgba(10,10,10,0.55) 100%);
+}
+
+.home-bg-grid {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    display: none;
+    background: radial-gradient(ellipse 80% 60% at 30% 20%, rgba(124,92,255,0.10), transparent 60%),
+                var(--bg);
+}
+
+.home-bg-grid.visible { display: block; }
+
+/* ══ TOP NAV ══ */
+.home-topnav {
+    position: fixed;
+    top: var(--titlebar-h); left: 0; right: 0;
+    height: var(--topnav-h);
+    display: flex;
+    align-items: center;
+    gap: 2rem;
+    padding: 0 1.75rem;
+    background: rgba(10,11,13,0.32);
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    backdrop-filter: blur(20px);
+    z-index: 100;
+    -webkit-app-region: drag;
+}
+
+.home-topnav .nav-item,
+.home-topnav .account-chip,
+.home-topnav .topnav-icon-btn,
+.home-topnav .social-block-sidebar {
+    -webkit-app-region: no-drag;
+}
+
+.topnav-icon-btn {
+    flex-shrink: 0;
+    width: 34px; height: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    color: var(--text-muted);
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition: color var(--transition), background var(--transition), border-color var(--transition);
+}
+
+.topnav-icon-btn:hover {
+    color: var(--text);
+    background: rgba(255,255,255,0.09);
+    border-color: var(--border-lit);
+}
+
+.topnav-icon-btn:focus-visible {
+    outline: 2px solid var(--accent-b);
+    outline-offset: 2px;
+}
+
+/* Separador entre el botón de ajustes y el bloque de redes/cuenta — mismo
+   tono que el border-bottom del topnav, para no meter un borde "de caja". */
+.topnav-divider {
+    width: 1px;
+    height: 28px;
+    background: rgba(255,255,255,0.1);
+    flex-shrink: 0;
+}
+
+.topnav-socials {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-shrink: 0;
+}
+
+.topnav-nav {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    flex: 1;
+}
+
+.nav-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 600;
+    font-size: 0.85rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    padding: 0.5rem 0.9rem;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: color var(--transition), background var(--transition);
+}
+
+.nav-item-icon { flex-shrink: 0; opacity: 0.85; }
+
+.nav-item:hover { color: var(--text); background: rgba(255,255,255,0.05); }
+
+.nav-item:focus-visible,
+.account-chip:focus-visible,
+.instance-elements:focus-visible {
+    outline: 2px solid var(--accent-b);
+    outline-offset: 2px;
+    border-radius: var(--radius-sm);
+}
+
+.nav-item-active {
+    color: var(--text);
+    background: rgba(255,255,255,0.06);
+    box-shadow: inset 0 -2px 0 0 var(--accent-b);
+}
+
+.account-chip {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.3rem 0.9rem 0.3rem 0.3rem;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: border-color var(--transition), background var(--transition);
+}
+
+.account-chip:hover { border-color: var(--border-lit); background: rgba(255,255,255,0.07); }
+
+.account-chip .player-head {
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    border: 1px solid var(--border-lit);
+    background-color: var(--surface-2);
+    background-image: url('../images/default/setve.png');
+    background-size: cover;
+    image-rendering: pixelated;
+    flex-shrink: 0;
+}
+
+.account-text { display: flex; flex-direction: column; line-height: 1.25; max-width: 140px; }
+
+.account-name {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 700; font-size: 0.82rem; letter-spacing: 0.02em;
+    color: var(--text);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+.account-role {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 0.62rem; letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--text-dim);
+}
+
+/* ══ HERO ══ */
+.home-hero {
+    position: fixed;
+    top: calc(var(--titlebar-h) + var(--topnav-h));
+    left: 0; right: 0; bottom: 0;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    /* El padding superior es menor que antes a propósito: el rail de
+       instancias ahora carga su propio padding grande arriba (44px) para el
+       crecimiento del tile activo, así que sumar los dos daría demasiado
+       espacio muerto entre el nav y los íconos. */
+    padding: 1.25rem 2.75rem 1.75rem;
+    overflow: hidden;
+}
+
+/* ══ RAIL DE INSTANCIAS (estilo XMB, siempre visible) ══ */
+.instance-rail {
+    flex-shrink: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    /* El tile activo crece con ancho/alto real (ver .instance-tile), no con
+       transform:scale, así que el layout ya reserva el espacio solo — el
+       padding acá es solo para que el rail no quede pegado a los bordes,
+       no para evitar recortes. Izquierdo igual al derecho: si el primer
+       tile es el activo, necesita el mismo margen para crecer que cualquiera. */
+    padding: 16px 24px 16px 28px;
+}
+
+.instance-rail::-webkit-scrollbar { display: none; }
+
+.instance-rail-list {
+    display: flex;
+    align-items: flex-start;
+    gap: clamp(1.1rem, 1.4vw, 1.75rem);
+}
+
+.instance-elements {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.instance-tile {
+    /* Tamaño base en una variable: el tile activo lo reusa con calc() para
+       crecer con ancho/alto REAL en vez de transform:scale — así el layout
+       reserva el espacio solo (el de al lado no se pisa) y el crecimiento
+       queda anclado arriba, hacia abajo, como una fila con align-items:
+       flex-start. Escala con el ancho de ventana: la ventana ahora es
+       resizable/maximizable (ver src/app.js), así que un tile fijo de 76px
+       se ve minúsculo en pantalla completa. 76px en la ventana mínima
+       (1280px), hasta 132px. */
+    --tile-base: clamp(76px, 5.5vw, 132px);
+    width: var(--tile-base);
+    height: var(--tile-base);
+    border-radius: var(--radius-md);
+    background-color: var(--surface-2);
+    background-size: cover;
+    background-position: center;
+    border: 2px solid transparent;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.35);
+    /* width/height fuera de la transición a propósito: animarlas fuerza
+       layout thrash (recálculo de layout en cada frame). El cambio de tamaño
+       queda instantáneo; el borde/glow, que es lo que se percibe como
+       "selección", sigue animado y compositado en la GPU. */
+    transition: transform var(--transition), border-color var(--transition), box-shadow var(--transition);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 700;
+    font-size: clamp(1.3rem, 1.6vw, 2rem);
+    color: var(--text-muted);
+}
+
+.instance-elements:hover .instance-tile {
+    transform: translateY(-3px);
+    border-color: var(--border-lit);
+}
+
+.instance-elements.active-instance .instance-tile {
+    width: calc(var(--tile-base) * 1.18);
+    height: calc(var(--tile-base) * 1.18);
+    border-color: var(--accent-b);
+    box-shadow: 0 0 0 3px var(--accent-glow), 0 10px 26px rgba(0,0,0,0.5);
+}
+
+.tile-label {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 600;
+    font-size: clamp(0.7rem, 0.75vw, 0.85rem);
+    letter-spacing: 0.04em;
+    color: var(--text-dim);
+    max-width: clamp(84px, 5.5vw, 132px);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    transition: color var(--transition);
+}
+
+.instance-elements.active-instance .tile-label,
+.instance-elements:hover .tile-label { color: var(--text); }
+
+/* ══ INFO DE LA INSTANCIA SELECCIONADA ══ */
+.hero-info {
+    margin-top: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    max-width: 720px;
+}
+
+.hero-tags {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.hero-tag {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 700; font-size: 0.68rem; letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--text-muted);
+    background: rgba(255,255,255,0.06);
+    border: 1px solid var(--border-lit);
+    border-radius: 999px;
+    padding: 0.3rem 0.75rem;
+    backdrop-filter: blur(6px);
+}
+
+.hero-tag-live { color: var(--green); border-color: var(--green-dim); display: flex; align-items: center; gap: 0.4rem; }
+.hero-tag-live::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: 0 0 6px var(--green); }
+
+/* Etiquetas creadas en el panel admin (Config.getTagsCatalog) — el color de
+   fondo/texto llega inline por instancia, esta clase solo destrancha el
+   tinte muted por defecto para que ese color se vea sólido. */
+.hero-tag-custom { border-color: transparent; backdrop-filter: none; }
+
+.hero-title {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 900;
+    font-size: 3.9rem;
+    line-height: 1;
+    letter-spacing: -0.01em;
+    color: var(--text);
+    text-shadow: 0 4px 24px rgba(0,0,0,0.6);
+    max-width: 100%;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+.hero-description {
+    font-family: 'Barlow', sans-serif;
+    font-weight: 300;
+    font-size: 0.9rem;
+    line-height: 1.6;
+    color: rgba(240,240,240,0.75);
+    text-shadow: 0 2px 12px rgba(0,0,0,0.7);
+    max-width: 62ch;
+    margin-top: 0.25rem;
+    /* Recorta a 2 líneas en vez de dejar que una descripción larga empuje el
+       resto del hero (play, tiempo jugado) fuera de la ventana. */
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+/* Bloques de red social del topnav (ver .topnav-socials) — se movieron acá
+   desde el hero, que ya no los muestra. */
+.social-block-sidebar {
+    width: 32px; height: 32px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: var(--radius-sm);
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition: background var(--transition), border-color var(--transition);
+}
+
+.social-block-sidebar:hover { background: rgba(255,255,255,0.1); border-color: var(--border-lit); }
+
+.icon-social {
+    pointer-events: none;
+    background-repeat: no-repeat;
+    background-size: contain;
+    height: 48%; width: 48%;
+    filter: var(--svg-color);
+    opacity: 0.75;
+}
+
+/* ══ BARRA DE ACCIONES ══ */
+.hero-actions {
+    flex-shrink: 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin-top: 1.5rem;
+}
+
+.play-wrap { display: flex; align-items: center; gap: 1.25rem; }
+
+.play-btn {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 700; font-size: 1.45rem; letter-spacing: 0.18em;
+    padding: 1.2rem 4.5rem;
+    border: none; border-radius: var(--radius-md); cursor: pointer;
+    transition: box-shadow var(--transition), transform var(--transition), filter var(--transition);
+    background: var(--accent-gradient);
+    color: #0a0a0a;
+    box-shadow: 0 8px 28px var(--accent-glow);
+}
+
+.play-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+.play-btn:active { transform: translateY(0); }
+
+.play-btn.state-update,
+.play-btn.state-instance-update {
+    background: var(--blue);
+    color: #fff;
+    box-shadow: 0 8px 24px rgba(91,155,213,0.35);
+}
+
+.play-btn.state-no-instance {
+    background: var(--red);
+    color: #fff;
+    box-shadow: 0 8px 24px rgba(224,90,90,0.3);
+    cursor: not-allowed;
+}
+
+.play-btn.state-no-instance:hover { transform: none; filter: none; }
+
+/* ══ MENÚ "MÁS OPCIONES" (junto a JUGAR) ══ */
+.hero-more-wrap { position: relative; }
+
+.hero-more-btn {
+    width: 3.4rem;
+    height: 3.4rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-md);
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--border-lit);
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: color var(--transition), background var(--transition), border-color var(--transition);
+}
+
+.hero-more-btn:hover { color: var(--text); background: rgba(255,255,255,0.09); }
+
+.hero-more-btn:focus-visible,
+.hero-more-btn[aria-expanded="true"] {
+    color: var(--text);
+    border-color: var(--accent-b);
+    outline: none;
+}
+
+/* Se abre hacia arriba: el botón vive pegado al borde inferior de la
+   ventana, un menú hacia abajo se saldría del viewport. */
+.hero-more-menu {
+    position: absolute;
+    bottom: calc(100% + 0.6rem);
+    right: 0;
+    min-width: 230px;
+    background: var(--surface);
+    border: 1px solid var(--border-lit);
+    border-radius: var(--radius-md);
+    padding: 0.4rem;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.55);
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    z-index: 200;
+}
+
+.hero-more-item {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 600;
+    font-size: 0.82rem;
+    letter-spacing: 0.03em;
+    text-align: left;
+    color: var(--text);
+    background: none;
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 0.6rem 0.7rem;
+    cursor: pointer;
+    transition: background var(--transition);
+}
+
+.hero-more-item svg { flex-shrink: 0; opacity: 0.75; }
+
+.hero-more-item:hover,
+.hero-more-item:focus-visible { background: rgba(255,255,255,0.08); outline: none; }
+
+/* ══ TOAST (feedback de las acciones del menú "más opciones") ══ */
+.hero-toast {
+    position: fixed;
+    bottom: 2rem;
+    left: 50%;
+    transform: translateX(-50%) translateY(12px);
+    max-width: 420px;
+    background: var(--surface);
+    border: 1px solid var(--border-lit);
+    border-radius: var(--radius-md);
+    padding: 0.75rem 1.25rem;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 0.85rem;
+    letter-spacing: 0.03em;
+    color: var(--text);
+    box-shadow: 0 16px 40px rgba(0,0,0,0.5);
+    z-index: 999;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--transition), transform var(--transition);
+}
+
+.hero-toast.hero-toast-show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.hero-toast.hero-toast-error { border-color: rgba(224,90,90,0.4); color: var(--red); }
+
+.info-starting-game { display: none; text-align: left; }
+
+.info-starting-game-text {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 700;
+    font-size: 1.15rem; letter-spacing: 0.06em;
+    color: var(--text); margin-bottom: 0.5rem;
+}
+
+.progress-bar { appearance: none; width: 260px; height: 3px; }
+.progress-bar::-webkit-progress-bar { background: var(--border); border-radius: 2px; }
+.progress-bar::-webkit-progress-value { background: var(--accent-gradient); border-radius: 2px; }
+
+/* Solo visible mientras el juego ya está corriendo (evento 'data') — no se
+   puede cancelar limpiamente una descarga en curso (ver comentario en
+   home.js startGame), así que este botón solo mata el proceso real de
+   Minecraft una vez que existe. */
+.force-close-btn {
+    display: none;
+    align-items: center;
+    gap: 0.35rem;
+    margin-top: 0.5rem;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 600;
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--red);
+    background: var(--red-dim);
+    border: 1px solid rgba(224,90,90,0.35);
+    border-radius: var(--radius-sm);
+    padding: 0.35rem 0.7rem;
+    cursor: pointer;
+    transition: background var(--transition), border-color var(--transition);
+}
+
+.force-close-btn:hover {
+    background: rgba(224,90,90,0.25);
+    border-color: var(--red);
+}
+
+.force-close-btn:focus-visible {
+    outline: 2px solid var(--accent-b);
+    outline-offset: 2px;
+}
+
+.hero-playtime {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 600; font-size: 0.85rem; letter-spacing: 0.05em;
+    color: var(--text-muted);
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 0.55rem 1.1rem;
+}
+
+.hero-playtime-icon { flex-shrink: 0; opacity: 0.8; }
+
+/* ══ NOTICIA DESTACADA (oculta, sólo mantiene el DOM vivo para Home.news()) ══ */
+.featured-news-hidden { display: none; }
+
+/* ══ PANEL DE TODAS LAS NOTICIAS ══ */
+.all-news-panel {
+    position: fixed;
+    top: calc(var(--titlebar-h) + var(--topnav-h)); bottom: 0;
+    left: 0; right: 0;
+    background: rgba(10,11,13,0.97);
+    backdrop-filter: blur(20px);
+    z-index: 90;
+    display: flex;
+    flex-direction: column;
+    padding: 1.75rem 3rem;
+}
+
+.all-news-header {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    margin-bottom: 1.5rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+}
+
+.all-news-title {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 700; font-size: 0.65rem;
+    letter-spacing: 0.3em; color: var(--text-dim);
+}
+
+.news-list {
+    flex: 1; overflow-y: auto; scrollbar-width: none;
+    display: flex; flex-direction: column; gap: 0.6rem;
+    max-width: 760px;
+}
+
+.news-list::-webkit-scrollbar { display: none; }
+
+.news-block {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    transition: border-color var(--transition);
+    flex-shrink: 0;
+}
+
+.news-block:hover { border-color: var(--border-lit); }
+
+.news-header {
+    display: flex; align-items: center;
+    padding: 0.85rem 1rem 0.4rem; gap: 0.65rem;
+}
+
+.server-status-icon { height: 26px; width: 26px; object-fit: contain; opacity: 0.85; }
+.header-text { flex: 1; }
+
+.header-text .title {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 600; font-size: 0.95rem; letter-spacing: 0.03em;
+    color: var(--text);
+}
+
+.news-header .date {
+    display: flex; flex-direction: column; align-items: flex-end;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 0.7rem; color: var(--text-muted); letter-spacing: 0.04em;
+}
+
+.news-content .bbWrapper {
+    padding: 0 1rem 0.85rem;
+    font-size: 0.82rem; font-weight: 300;
+    color: rgba(240,240,240,0.6); line-height: 1.6;
+    max-width: 65ch;
+}
+
+.news-content .bbWrapper p { margin: 0; }
+
+.news-content .bbWrapper .news-author {
+    margin-top: 0.6rem; text-align: right;
+    font-size: 0.7rem; color: var(--text-dim);
+}
+
+.news-content .bbWrapper .news-author span { color: var(--text-muted); font-weight: 500; }
+
+/* ══ MODAL: VER MODS INCLUIDOS (menú de 3 puntitos) ══ */
+.mods-modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 960;
+    background: rgba(5,5,6,0.7);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+}
+
+.mods-modal-card {
+    width: 420px;
+    max-width: 100%;
+    max-height: 70vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--surface);
+    border: 1px solid var(--border-lit);
+    border-radius: var(--radius-md);
+    padding: 1.75rem;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+}
+
+.mods-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1.25rem;
+    flex-shrink: 0;
+}
+
+.mods-modal-title {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 800;
+    font-size: 1.3rem;
+    letter-spacing: 0.04em;
+    color: var(--text);
+}
+
+.mods-modal-close {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 0.25rem;
+    display: flex;
+    transition: color var(--transition);
+}
+.mods-modal-close:hover { color: var(--text); }
+.mods-modal-close:focus-visible { outline: 2px solid var(--accent-b); outline-offset: 2px; }
+
+.mods-modal-list {
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.mods-modal-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.6rem 0.75rem;
+    background: rgba(255,255,255,0.03);
+    border-radius: var(--radius-sm);
+}
+
+.mods-modal-item-name {
+    font-family: 'Barlow', sans-serif;
+    font-size: 0.85rem;
+    color: var(--text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.mods-modal-item-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    flex-shrink: 0;
+}
+
+.mods-modal-badge {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 700;
+    font-size: 0.62rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 0.2rem 0.5rem;
+    border-radius: var(--radius-sm);
+    color: var(--text-muted);
+    background: rgba(255,255,255,0.06);
+}
+
+.mods-modal-badge-required { color: var(--green); background: rgba(76,175,125,0.15); }
+
+.mods-modal-empty {
+    font-family: 'Barlow', sans-serif;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    text-align: center;
+    padding: 1.5rem 0;
+}
+

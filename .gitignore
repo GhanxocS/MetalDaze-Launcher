@@ -1,0 +1,16 @@
+# Generated
+node_modules
+app
+test
+dist
+target
+node-v*
+data
+.DS_Store
+graphify-out
+
+# Herramientas de Claude Code / Impeccable — locales, no forman parte del launcher
+.claude
+.impeccable
+CLAUDE.md
+.github
