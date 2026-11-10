@@ -40,7 +40,7 @@ Cada vista se abrió por el puerto de depuración remota, se capturó a 1280×72
 y las capturas se compararon píxel a píxel. Las capturas están en `docs/baseline/electron/`
 y `docs/baseline/tauri/`.
 
-Para repetirlo hay que tener en cuenta que una ventana de Electron tapada por otra deja de
+Las herramientas usadas están en `tools/capturas/`. Para repetirlo hay que tener en cuenta que una ventana de Electron tapada por otra deja de
 dibujar y la captura se queda colgada: se ejecuta una app a la vez y con su ventana al frente.
 
 ## Resultado 1 — código fuente contra build respaldada
