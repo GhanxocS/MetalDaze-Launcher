@@ -68,16 +68,17 @@ Tablas en uso: `configClient`, `accounts`, `skinHistory`, `claimedInstances`, `m
 
 | Función | Comando Rust | Estado |
 |---|---|---|
-| `create(table, data)` → objeto con `ID` nuevo (máximo + 1) | `db_create` | ✅ dev |
-| `read(table, key = 1)` → objeto o `undefined` | `db_read` | ✅ dev |
-| `readAll(table)` → arreglo | `db_read_all` | ✅ dev |
-| `update(table, data, key = 1)` (crea la fila si no existe) | `db_update` | ✅ dev |
-| `delete(table, key = 1)` | `db_delete` | ✅ dev |
+| `create(table, data)` → objeto con `ID` nuevo (máximo + 1) | `db_create` | ✅ |
+| `read(table, key = 1)` → objeto o `undefined` | `db_read` | ✅ |
+| `readAll(table)` → arreglo | `db_read_all` | ✅ |
+| `update(table, data, key = 1)` (crea la fila si no existe) | `db_update` | ✅ |
+| `delete(table, key = 1)` | `db_delete` | ✅ |
 
-**"✅ dev":** funciona solo en builds de desarrollo, sin cifrado (igual que Electron con
-`NODE_ENV=dev`). En builds de producción responde `NOT_IMPLEMENTED` hasta que la Fase 2 replique
-el cifrado de `electron-store` (clave en `key.txt`); así una build de prueba no puede pisar los
-datos reales de un jugador. `ID` puede ser número (cuentas) o texto (nombre de instancia).
+**Cifrado:** en producción el archivo va cifrado con la clave de `key.txt`, en el mismo formato que
+`electron-store` 8.2.0 / `conf` 10.2.0 (detalle en `tauri/src-tauri/src/store_crypto.rs`), así que es el mismo
+archivo que usa el launcher Electron. En desarrollo va en texto plano, igual que con `NODE_ENV=dev`.
+Un archivo que no se puede leer es un error: nunca se trata como base vacía. `ID` puede ser número
+(cuentas) o texto (nombre de instancia).
 
 ## 4. Backend — `api.backend`
 

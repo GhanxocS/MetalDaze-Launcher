@@ -4,6 +4,7 @@
 mod commands;
 mod error;
 mod paths;
+mod store_crypto;
 mod windows;
 
 use commands::{auth, backend, db, discord, external, instances, stubs, system, window};
