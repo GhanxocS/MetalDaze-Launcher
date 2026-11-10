@@ -6,7 +6,8 @@ mod error;
 mod paths;
 mod windows;
 
-use commands::{auth, backend, db, stubs, system, window};
+use commands::{auth, backend, db, discord, external, instances, stubs, system, window};
+use tauri::Manager;
 
 pub fn run() {
     tauri::Builder::default()
@@ -16,6 +17,7 @@ pub fn run() {
         .plugin(tauri_plugin_single_instance::init(|_app, _args, _cwd| {}))
         .manage(db::DbLock::default())
         .manage(backend::Backend::new())
+        .manage(discord::Discord::default())
         .setup(|app| {
             // Igual que Electron: en desarrollo se abre directo la ventana
             // principal; en producción primero la de actualización, que abre la
@@ -27,6 +29,10 @@ pub fn run() {
             } else {
                 windows::create_update(app.handle())?;
             }
+            // Igual que Electron: Rich Presence desde el arranque. Se conecta en
+            // segundo plano para no retrasar la ventana si Discord no responde.
+            let discord = app.state::<discord::Discord>().inner().clone();
+            tauri::async_runtime::spawn_blocking(move || discord.init());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -60,10 +66,27 @@ pub fn run() {
             backend::backend_get_instances,
             backend::backend_get_tags,
             backend::backend_get_news,
+            backend::backend_register_player,
+            // Instancias en disco
+            instances::instances_list,
+            instances::instances_read_options,
+            instances::instances_write_options,
+            instances::instances_delete_options,
+            instances::instances_open_root,
+            instances::instances_open_folder,
+            instances::instances_open_latest_crash_report,
+            instances::instances_storage_info,
+            instances::instances_manifest_hash,
+            instances::instances_screenshots,
+            // Enlaces, diálogo, skins y Discord
+            external::shell_open_external,
+            external::dialog_pick_java,
+            external::skins_fetch_texture,
+            discord::discord_init,
+            discord::discord_destroy,
             // Cuentas (solo modo offline)
             auth::auth_offline_login,
             // Sin portar todavía (NOT_IMPLEMENTED)
-            stubs::backend_register_player,
             stubs::auth_microsoft_login,
             stubs::auth_microsoft_refresh,
             stubs::auth_mojang_refresh,
@@ -71,26 +94,17 @@ pub fn run() {
             stubs::auth_azauth_verify,
             stubs::game_launch,
             stubs::game_kill,
-            stubs::instances_list,
-            stubs::instances_read_options,
-            stubs::instances_write_options,
-            stubs::instances_delete_options,
-            stubs::instances_open_root,
-            stubs::instances_open_folder,
-            stubs::instances_open_latest_crash_report,
-            stubs::instances_storage_info,
-            stubs::instances_manifest_hash,
-            stubs::instances_screenshots,
-            stubs::shell_open_external,
-            stubs::dialog_pick_java,
             stubs::server_status,
-            stubs::skins_fetch_texture,
-            stubs::discord_init,
-            stubs::discord_destroy,
             stubs::updater_check,
             stubs::updater_start,
             stubs::updater_latest_release,
         ])
-        .run(tauri::generate_context!())
-        .expect("error al iniciar MetalDaze Launcher");
+        .build(tauri::generate_context!())
+        .expect("error al iniciar MetalDaze Launcher")
+        .run(|app, event| {
+            // Al salir se borra la actividad de Discord (antes: before-quit).
+            if let tauri::RunEvent::Exit = event {
+                app.state::<discord::Discord>().destroy();
+            }
+        });
 }

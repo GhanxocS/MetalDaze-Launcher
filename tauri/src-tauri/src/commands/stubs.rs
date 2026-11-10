@@ -20,10 +20,6 @@ macro_rules! sin_portar {
 }
 
 sin_portar! {
-    // ── Backend ──
-    /// `POST /players/register`.
-    backend_register_player => "Fase 2";
-
     // ── Cuentas (minecraft-java-core: Microsoft, Mojang, AZauth) ──
     auth_microsoft_login => "Fase 2";
     auth_microsoft_refresh => "Fase 2";
@@ -35,25 +31,8 @@ sin_portar! {
     game_launch => "Fase 2 (puente) / Fase 3 (núcleo en Rust)";
     game_kill => "Fase 2 (puente) / Fase 3 (núcleo en Rust)";
 
-    // ── Instancias en disco ──
-    instances_list => "Fase 2";
-    instances_read_options => "Fase 2";
-    instances_write_options => "Fase 2";
-    instances_delete_options => "Fase 2";
-    instances_open_root => "Fase 2";
-    instances_open_folder => "Fase 2";
-    instances_open_latest_crash_report => "Fase 2";
-    instances_storage_info => "Fase 2";
-    instances_manifest_hash => "Fase 2";
-    instances_screenshots => "Fase 2";
-
     // ── Otros ──
-    shell_open_external => "Fase 2";
-    dialog_pick_java => "Fase 2";
     server_status => "Fase 2";
-    skins_fetch_texture => "Fase 2";
-    discord_init => "Fase 2";
-    discord_destroy => "Fase 2";
     updater_check => "Fase 2";
     updater_start => "Fase 2";
     updater_latest_release => "Fase 2";

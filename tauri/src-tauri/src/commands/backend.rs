@@ -20,6 +20,9 @@ pub struct Backend {
     client: reqwest::Client,
     /// Última respuesta de `/config` (la UI la pide al arrancar).
     config: Mutex<Option<Value>>,
+    /// Última lista de `/instances`: de aquí salen las URLs de manifiesto,
+    /// para que la UI no tenga que enviar ninguna.
+    instances: Mutex<Vec<Value>>,
 }
 
 impl Backend {
@@ -31,7 +34,19 @@ impl Backend {
             .timeout(Duration::from_secs(90))
             .build()
             .expect("no se pudo crear el cliente HTTP");
-        Self { client, config: Mutex::new(None) }
+        Self { client, config: Mutex::new(None), instances: Mutex::new(Vec::new()) }
+    }
+
+    pub fn client(&self) -> &reqwest::Client {
+        &self.client
+    }
+
+    /// URL del manifiesto (campo `url`) de una instancia ya recibida del backend.
+    pub fn instance_url(&self, name: &str) -> Option<reqwest::Url> {
+        let instances = self.instances.lock().ok()?;
+        let instance = instances.iter().find(|i| i.get("name").and_then(Value::as_str) == Some(name))?;
+        let url = reqwest::Url::parse(instance.get("url")?.as_str()?).ok()?;
+        matches!(url.scheme(), "http" | "https").then_some(url)
     }
 }
 
@@ -100,11 +115,15 @@ pub async fn backend_get_instances(app: AppHandle, backend: State<'_, Backend>, 
         .await
         .map_err(network_error)?;
     let instances: Value = response.json().await.map_err(network_error)?;
-    Ok(match instances {
+    let list: Vec<Value> = match instances {
         Value::Object(map) => map.into_iter().map(|(_, instance)| instance).collect(),
         Value::Array(list) => list,
         _ => Vec::new(),
-    })
+    };
+    if let Ok(mut cached) = backend.instances.lock() {
+        *cached = list.clone();
+    }
+    Ok(list)
 }
 
 /// Catálogo de etiquetas. Es opcional: si el backend no responde 200 se
@@ -118,8 +137,32 @@ pub async fn backend_get_tags(backend: State<'_, Backend>) -> ApiResult<Value> {
     response.json().await.map_err(network_error)
 }
 
-/// Noticias: `/articles`. Si `/config` define un `rss`, la versión Electron
-/// leía ese RSS; eso todavía no está portado y se responde NOT_IMPLEMENTED.
+/// Convierte un RSS en la lista `{ title, content, author, publish_date }` que
+/// espera la UI (antes: `xml-js` en config.js, leyendo `title`,
+/// `content:encoded`, `dc:creator` y `pubDate` de cada `<item>`).
+pub fn parse_rss(xml: &str) -> ApiResult<Vec<Value>> {
+    let doc = roxmltree::Document::parse(xml).map_err(|err| ApiError::new("RSS", format!("RSS no válido: {err}")))?;
+    let text_of = |item: roxmltree::Node, tag: &str| -> String {
+        item.children()
+            .find(|node| node.is_element() && node.tag_name().name() == tag)
+            .map(|node| node.children().filter_map(|child| child.text()).collect::<String>())
+            .unwrap_or_default()
+    };
+    Ok(doc
+        .descendants()
+        .filter(|node| node.is_element() && node.tag_name().name() == "item")
+        .map(|item| {
+            serde_json::json!({
+                "title": text_of(item, "title"),
+                "content": text_of(item, "encoded"),
+                "author": text_of(item, "creator"),
+                "publish_date": text_of(item, "pubDate"),
+            })
+        })
+        .collect())
+}
+
+/// Noticias: el RSS de `config.rss` si el backend lo define; si no, `/articles`.
 #[tauri::command]
 pub async fn backend_get_news(backend: State<'_, Backend>) -> ApiResult<Value> {
     let cached = backend.config.lock().ok().and_then(|config| config.clone());
@@ -133,7 +176,14 @@ pub async fn backend_get_news(backend: State<'_, Backend>) -> ApiResult<Value> {
         Some(_) => true,
     };
     if uses_rss {
-        return Err(ApiError::not_implemented("backend_get_news (RSS)", "Fase 2"));
+        let rss_url = config.get("rss").and_then(Value::as_str).unwrap_or_default();
+        let rss_url = crate::commands::external::parse_web_url(rss_url)?;
+        let response = backend.client.get(rss_url).send().await.map_err(network_error)?;
+        if response.status() != StatusCode::OK {
+            return Err(ApiError::new(status_text(response.status()), "No se puede acceder al servidor"));
+        }
+        let xml = response.text().await.map_err(network_error)?;
+        return Ok(Value::Array(parse_rss(&xml)?));
     }
 
     let response = backend.client.get(format!("{BACKEND_URL}/articles")).send().await.map_err(network_error)?;
@@ -141,4 +191,64 @@ pub async fn backend_get_news(backend: State<'_, Backend>) -> ApiResult<Value> {
         return Err(ApiError::new(status_text(response.status()), "No se puede acceder al servidor"));
     }
     response.json().await.map_err(network_error)
+}
+
+/// Si `/config` no trae `url`, la versión Electron registraba al jugador en esta dirección.
+const REGISTER_FALLBACK_URL: &str = "https://metaldaze-backend-production.up.railway.app";
+
+/// `POST /players/register` con la cuenta activa (home.js lo hacía al abrir
+/// Inicio). La base es el campo `url` de `/config` si es una dirección https.
+#[tauri::command]
+pub async fn backend_register_player(backend: State<'_, Backend>, uuid: String, name: String) -> ApiResult<()> {
+    let valid_uuid = !uuid.is_empty() && uuid.len() <= 64 && uuid.chars().all(|c| c.is_ascii_hexdigit() || c == '-');
+    let valid_name = !name.is_empty() && name.chars().count() <= 64 && !name.chars().any(char::is_control);
+    if !valid_uuid || !valid_name {
+        return Err(ApiError::invalid_argument("cuenta no válida"));
+    }
+    let configured = backend
+        .config
+        .lock()
+        .ok()
+        .and_then(|config| config.as_ref().and_then(|c| c.get("url")).and_then(Value::as_str).map(str::to_owned))
+        .filter(|url| url.starts_with("https://"));
+    let base = configured.unwrap_or_else(|| REGISTER_FALLBACK_URL.to_owned());
+    let endpoint = format!("{}/players/register", base.trim_end_matches('/'));
+    backend
+        .client
+        .post(endpoint)
+        .json(&serde_json::json!({ "uuid": uuid, "name": name }))
+        .send()
+        .await
+        .map_err(network_error)?;
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::parse_rss;
+
+    #[test]
+    fn rss_a_noticias() {
+        let xml = r#"<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <channel>
+    <title>Blog</title>
+    <item>
+      <title>Primera</title>
+      <dc:creator><![CDATA[Metal]]></dc:creator>
+      <pubDate>Mon, 09 Nov 2026 10:00:00 +0000</pubDate>
+      <content:encoded><![CDATA[<p>Hola</p>]]></content:encoded>
+    </item>
+    <item><title>Segunda</title></item>
+  </channel>
+</rss>"#;
+        let news = parse_rss(xml).unwrap();
+        assert_eq!(news.len(), 2);
+        assert_eq!(news[0]["title"], "Primera");
+        assert_eq!(news[0]["author"], "Metal");
+        assert_eq!(news[0]["content"], "<p>Hola</p>");
+        assert_eq!(news[0]["publish_date"], "Mon, 09 Nov 2026 10:00:00 +0000");
+        assert_eq!(news[1]["title"], "Segunda");
+        assert_eq!(news[1]["author"], "");
+    }
 }

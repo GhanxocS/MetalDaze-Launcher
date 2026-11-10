@@ -4,6 +4,9 @@
 pub mod auth;
 pub mod backend;
 pub mod db;
+pub mod discord;
+pub mod external;
+pub mod instances;
 pub mod stubs;
 pub mod system;
 pub mod window;

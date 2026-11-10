@@ -6,7 +6,7 @@
  * El contrato completo (qué reemplaza cada función y en qué fase se porta)
  * está en docs/api-contract.md — mantener ambos archivos sincronizados.
  */
-import { invoke } from '@tauri-apps/api/core'
+import { invoke, convertFileSrc } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 
@@ -126,7 +126,14 @@ const api = {
         openLatestCrashReport: name => call('instances_open_latest_crash_report', { name }),
         storageInfo: () => call('instances_storage_info'),
         manifestHash: name => call('instances_manifest_hash', { name }),
-        screenshots: () => call('instances_screenshots'),
+        // Rust devuelve la ruta de cada captura; aquí se convierte en una URL del
+        // protocolo asset:, que solo puede servir instances/*/screenshots/*.
+        screenshots: () => call('instances_screenshots').then(shots => shots.map(shot => ({
+            instance: shot.instance,
+            fileName: shot.fileName,
+            mtime: shot.mtime,
+            url: convertFileSrc(shot.path),
+        }))),
     },
 
     shell: {

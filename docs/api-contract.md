@@ -89,8 +89,8 @@ y queda fija en Rust; la UI no la elige.
 | `getConfig()` | `backend_get_config` | `GET /config` | ✅ |
 | `getInstances(uuid?)` → arreglo | `backend_get_instances` | `GET /instances` con `x-account-uuid` y `x-dev-token`. **El dev-token lo lee Rust** de `<userData>/dev-token.txt`; la UI nunca lo ve | ✅ |
 | `getTags()` → arreglo (`[]` si falla) | `backend_get_tags` | `GET /tags` | ✅ |
-| `getNews()` → arreglo | `backend_get_news` | `GET /articles`, o el RSS de `config.rss` (lo resuelve Rust) | ✅ artículos · ⏳ RSS (Fase 2) |
-| `registerPlayer(uuid, name)` | `backend_register_player` | `POST /players/register` (`home.js`) | ⏳ Fase 2 |
+| `getNews()` → arreglo | `backend_get_news` | `GET /articles`, o el RSS de `config.rss` (lo resuelve Rust) | ✅ |
+| `registerPlayer(uuid, name)` | `backend_register_player` | `POST /players/register` (`home.js`) | ✅ |
 
 ## 5. Cuentas — `api.auth`
 
@@ -125,26 +125,26 @@ Reemplaza los usos de `fs`/`path` sobre `%APPDATA%\.MetalDaze\instances\<nombre>
 
 | Función | Comando Rust | Reemplaza | Estado |
 |---|---|---|---|
-| `list()` → nombres de carpeta | `instances_list` | `fs.readdirSync(INSTANCES_DIR)` (`settings.js`) | ⏳ Fase 2 |
-| `readOptions(name)` → texto o `null` | `instances_read_options` | `fs.readFileSync(options.txt)` (`home.js`, `settings.js`) | ⏳ Fase 2 |
-| `writeOptions(name, text)` | `instances_write_options` | `fs.writeFileSync(options.txt)` (crea la carpeta si falta) | ⏳ Fase 2 |
-| `deleteOptions(name)` | `instances_delete_options` | `fs.rmSync(options.txt)` (restaurar modo seguro) | ⏳ Fase 2 |
-| `openRoot()` | `instances_open_root` | `storage-open-folder` con la raíz (`settings.js`) | ⏳ Fase 2 |
-| `openFolder(name)` | `instances_open_folder` | `storage-open-folder` con la carpeta de la instancia | ⏳ Fase 2 |
-| `openLatestCrashReport(name)` → `boolean` (hay o no reportes) | `instances_open_latest_crash_report` | `fs.readdirSync(crash-reports)` + `storage-open-folder` | ⏳ Fase 2 |
-| `storageInfo()` → `{ instancesSize, diskFree, diskTotal }` | `instances_storage_info` | `storage-get-info` | ⏳ Fase 2 |
-| `manifestHash(name)` → SHA-1 o `null` | `instances_manifest_hash` | `nodeFetch(instance.url)` + `crypto.createHash('sha1')` | ⏳ Fase 2 |
-| `screenshots()` → `[{ instance, fileName, mtime, url }]` | `instances_screenshots` | `fs.readdirSync(screenshots)` + `file:///` (`media.js`). `url` usa el protocolo `asset:` con alcance limitado a `instances/*/screenshots/*` | ⏳ Fase 2 |
+| `list()` → nombres de carpeta | `instances_list` | `fs.readdirSync(INSTANCES_DIR)` (`settings.js`) | ✅ |
+| `readOptions(name)` → texto o `null` | `instances_read_options` | `fs.readFileSync(options.txt)` (`home.js`, `settings.js`) | ✅ |
+| `writeOptions(name, text)` | `instances_write_options` | `fs.writeFileSync(options.txt)` (crea la carpeta si falta) | ✅ |
+| `deleteOptions(name)` | `instances_delete_options` | `fs.rmSync(options.txt)` (restaurar modo seguro) | ✅ |
+| `openRoot()` | `instances_open_root` | `storage-open-folder` con la raíz (`settings.js`) | ✅ |
+| `openFolder(name)` | `instances_open_folder` | `storage-open-folder` con la carpeta de la instancia | ✅ |
+| `openLatestCrashReport(name)` → `boolean` (hay o no reportes) | `instances_open_latest_crash_report` | `fs.readdirSync(crash-reports)` + `storage-open-folder` | ✅ |
+| `storageInfo()` → `{ instancesSize, diskFree, diskTotal }` | `instances_storage_info` | `storage-get-info` | ✅ |
+| `manifestHash(name)` → SHA-1 o `null` | `instances_manifest_hash` | `nodeFetch(instance.url)` + `crypto.createHash('sha1')` | ✅ |
+| `screenshots()` → `[{ instance, fileName, mtime, url }]` | `instances_screenshots` | `fs.readdirSync(screenshots)` + `file:///` (`media.js`). `url` usa el protocolo `asset:` (`http://asset.localhost/…`), con alcance limitado a `instances/*/screenshots/*` | ✅ |
 
 ## 8. Otros
 
 | Función | Comando Rust | Reemplaza | Estado |
 |---|---|---|---|
-| `api.shell.openExternal(url)` | `shell_open_external` | `shell.openExternal` (redes sociales, página de actualización). Solo `http(s)://` | ⏳ Fase 2 |
-| `api.dialog.pickJavaExecutable()` → ruta o `null` | `dialog_pick_java` | `<input type="file">` + `File.path` (propiedad exclusiva de Electron) | ⏳ Fase 2 |
-| `api.server.status(ip, port)` → `{ error?, ms, playersConnect }` | `server_status` | `new Status(ip, port).getStatus()` | ⏳ Fase 2 |
-| `api.skins.fetchTexture(url)` → `data:image/png;base64,…` | `skins_fetch_texture` | `nodeFetch(url)` + `buffer.toString('base64')` (`skin2D.js`) | ⏳ Fase 2 |
-| `api.discord.init()` / `destroy()` | `discord_init` / `discord_destroy` | `discord-rpc-init` / `-destroy` | ⏳ Fase 2 |
+| `api.shell.openExternal(url)` | `shell_open_external` | `shell.openExternal` (redes sociales, página de actualización). Solo `http(s)://` | ✅ |
+| `api.dialog.pickJavaExecutable()` → ruta o `null` | `dialog_pick_java` | `<input type="file">` + `File.path` (propiedad exclusiva de Electron) | ✅ |
+| `api.server.status(ip, port)` → `{ error?, ms, playersConnect }` | `server_status` | `new Status(ip, port).getStatus()`. Hoy es código muerto: `setStatus` sale sin hacer nada porque los elementos de estado del servidor ya no están en el HTML | ⏳ sin prioridad |
+| `api.skins.fetchTexture(url)` → `data:image/png;base64,…` | `skins_fetch_texture` | `nodeFetch(url)` + `buffer.toString('base64')` (`skin2D.js`) | ✅ |
+| `api.discord.init()` / `destroy()` | `discord_init` / `discord_destroy` | `discord-rpc-init` / `-destroy` | ✅ |
 | `api.updater.check()` | `updater_check` | `update-app` (`autoUpdater.checkForUpdates()`) | ⏳ Fase 2 |
 | `api.updater.start()` | `updater_start` | `start-update` | ⏳ Fase 2 |
 | `api.updater.on(evento, cb)` → `unlisten` | eventos `updater://<evento>` | mismos nombres que en Electron: `updateAvailable`, `update-not-available`, `download-progress` (`{ transferred, total }`), `error` | ⏳ Fase 2 |

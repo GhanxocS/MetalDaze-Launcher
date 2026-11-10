@@ -13,7 +13,7 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = [] }
+tauri = { version = "2", features = ["protocol-asset"] }
 tauri-plugin-single-instance = "2"
 serde = { version = "1", features = ["derive"] }
 # preserve_order: el backend devuelve /instances como objeto y el orden de sus
@@ -22,6 +22,12 @@ serde_json = { version = "1", features = ["preserve_order"] }
 reqwest = { version = "0.12", features = ["json"] }
 sysinfo = "0"
 uuid = { version = "1", features = ["v4"] }
+sha1 = "0.11.0"
+base64 = "0.23.1"
+opener = "0.9.0"
+roxmltree = "0.21.2"
+rfd = "0.18.0"
+discord-rich-presence = "1.1.0"
 
 [profile.release]
 codegen-units = 1
