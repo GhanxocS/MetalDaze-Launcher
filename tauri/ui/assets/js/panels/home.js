@@ -837,7 +837,18 @@ class Home {
             infoText.textContent = t('home.status.patching')
         })
 
+        // Rust envía un evento 'data' por cada línea que escribe el juego. Lo de
+        // "el juego arrancó" (guardar el hash del manifiesto, ocultar el launcher,
+        // empezar a contar el tiempo jugado) se hace solo con la primera; las
+        // demás van directo a la consola. En Electron este bloque se repetía
+        // entero con cada trozo de salida.
+        let gameStarted = false
         onGame('data', function(e) {
+            if (gameStarted) {
+                console.log(e)
+                return
+            }
+            gameStarted = true
             progressBar.style.display = 'none'
             // La descarga/verificación terminó bien: el manifiesto que se
             // acaba de usar queda como "conocido" para esta instancia, así

@@ -3,11 +3,12 @@
 
 mod commands;
 mod error;
+mod modpack;
 mod paths;
 mod store_crypto;
 mod windows;
 
-use commands::{auth, backend, db, discord, external, instances, microsoft, stubs, system, window};
+use commands::{auth, backend, db, discord, external, game, instances, microsoft, stubs, system, window};
 use tauri::Manager;
 
 pub fn run() {
@@ -19,6 +20,7 @@ pub fn run() {
         .manage(db::DbLock::default())
         .manage(backend::Backend::new())
         .manage(discord::Discord::default())
+        .manage(game::GameState::new())
         .setup(|app| {
             // Igual que Electron: en desarrollo se abre directo la ventana
             // principal; en producción primero la de actualización, que abre la
@@ -85,6 +87,9 @@ pub fn run() {
             external::skins_fetch_texture,
             discord::discord_init,
             discord::discord_destroy,
+            // Juego
+            game::game_launch,
+            game::game_kill,
             // Cuentas (solo modo offline)
             auth::auth_offline_login,
             microsoft::auth_microsoft_login,
@@ -94,8 +99,6 @@ pub fn run() {
             stubs::auth_mojang_refresh,
             stubs::auth_azauth_login,
             stubs::auth_azauth_verify,
-            stubs::game_launch,
-            stubs::game_kill,
             stubs::server_status,
             stubs::updater_check,
             stubs::updater_start,
@@ -106,6 +109,7 @@ pub fn run() {
             // Al salir se borra la actividad de Discord (antes: before-quit).
             if let tauri::RunEvent::Exit = event {
                 app.state::<discord::Discord>().destroy();
+                app.state::<game::GameState>().on_app_exit();
             }
         });
 }

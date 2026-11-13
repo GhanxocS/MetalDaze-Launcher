@@ -123,6 +123,14 @@ impl Store {
         Ok(())
     }
 }
+/// Lectura de una fila para otros módulos de Rust (el lanzamiento necesita la
+/// configuración y la cuenta activa sin que la UI se las pase).
+pub fn read_row(app: &AppHandle, lock: &DbLock, table: &str, key: &Value) -> ApiResult<Option<Value>> {
+    let _guard = lock.0.lock().map_err(|_| ApiError::io("base de datos bloqueada"))?;
+    let tables = Store::for_app(app)?.load()?;
+    Ok(rows(&tables, table).into_iter().find(|row| id_matches(row, key)))
+}
+
 fn rows(tables: &Tables, table: &str) -> Vec<Value> {
     match tables.get(table) {
         Some(Value::Array(rows)) => rows.clone(),

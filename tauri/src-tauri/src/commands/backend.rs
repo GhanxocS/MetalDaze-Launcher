@@ -37,6 +37,15 @@ impl Backend {
         Self { client, config: Mutex::new(None), instances: Mutex::new(Vec::new()) }
     }
 
+    /// La última respuesta de `/config`, pidiéndola si aún no se tiene.
+    pub async fn config(&self) -> ApiResult<Value> {
+        let cached = self.config.lock().ok().and_then(|config| config.clone());
+        match cached {
+            Some(config) => Ok(config),
+            None => fetch_config(self).await,
+        }
+    }
+
     /// Un campo de texto de la última respuesta de `/config`.
     pub fn config_text(&self, key: &str) -> Option<String> {
         let config = self.config.lock().ok()?;
@@ -65,7 +74,7 @@ fn status_text(status: StatusCode) -> String {
     status.canonical_reason().map(str::to_owned).unwrap_or_else(|| status.as_u16().to_string())
 }
 
-async fn fetch_config(backend: &Backend) -> ApiResult<Value> {
+pub(crate) async fn fetch_config(backend: &Backend) -> ApiResult<Value> {
     let response = backend.client.get(format!("{BACKEND_URL}/config")).send().await.map_err(network_error)?;
     if response.status() != StatusCode::OK {
         return Err(ApiError::new(status_text(response.status()), "server not accessible"));
@@ -96,10 +105,9 @@ fn dev_token(app: &AppHandle) -> Option<String> {
 /// incluya las instancias privadas en las que ese jugador está habilitado.
 /// La respuesta es un objeto `{ nombre: instancia }`; se devuelve la lista de
 /// instancias en el mismo orden.
-#[tauri::command]
-pub async fn backend_get_instances(app: AppHandle, backend: State<'_, Backend>, uuid: Option<String>) -> ApiResult<Vec<Value>> {
+pub(crate) async fn fetch_instances(app: &AppHandle, backend: &Backend, uuid: Option<String>) -> ApiResult<Vec<Value>> {
     let mut headers = HeaderMap::new();
-    if let Some(token) = dev_token(&app) {
+    if let Some(token) = dev_token(app) {
         let value = HeaderValue::from_str(&token)
             .map_err(|_| ApiError::invalid_argument("dev-token.txt contiene caracteres no válidos"))?;
         headers.insert("x-dev-token", value);
@@ -130,6 +138,11 @@ pub async fn backend_get_instances(app: AppHandle, backend: State<'_, Backend>, 
         *cached = list.clone();
     }
     Ok(list)
+}
+
+#[tauri::command]
+pub async fn backend_get_instances(app: AppHandle, backend: State<'_, Backend>, uuid: Option<String>) -> ApiResult<Vec<Value>> {
+    fetch_instances(&app, &backend, uuid).await
 }
 
 /// Catálogo de etiquetas. Es opcional: si el backend no responde 200 se

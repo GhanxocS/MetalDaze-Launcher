@@ -6,6 +6,7 @@ pub mod backend;
 pub mod db;
 pub mod discord;
 pub mod external;
+pub mod game;
 pub mod instances;
 pub mod microsoft;
 pub mod stubs;

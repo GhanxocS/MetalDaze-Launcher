@@ -66,6 +66,20 @@ pub fn user_data_dir(app: &AppHandle) -> ApiResult<PathBuf> {
     }
 }
 
+/// Carpeta donde vive el juego: `<appData>/.<dataDirectory>` (en macOS sin el
+/// punto), como armaba home.js para minecraft-java-core. `data_directory` es
+/// el campo `dataDirectory` de `/config` y solo se acepta un nombre simple.
+pub fn game_root(app: &AppHandle, data_directory: &str) -> ApiResult<PathBuf> {
+    let valid = !data_directory.is_empty()
+        && data_directory.len() <= 64
+        && data_directory.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-');
+    if !valid {
+        return Err(ApiError::invalid_argument("dataDirectory no válido en la configuración del backend"));
+    }
+    let folder = if cfg!(target_os = "macos") { data_directory.to_owned() } else { format!(".{data_directory}") };
+    Ok(app_data_dir(app)?.join(folder))
+}
+
 /// Raíz de instancias del juego: `~\AppData\Roaming\.MetalDaze`.
 pub fn instances_dir(app: &AppHandle) -> ApiResult<PathBuf> {
     let home = app.path().home_dir().map_err(path_error)?;

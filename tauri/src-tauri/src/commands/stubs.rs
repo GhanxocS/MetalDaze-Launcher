@@ -26,8 +26,6 @@ sin_portar! {
     auth_azauth_verify => "Fase 3";
 
     // ── Juego (minecraft-java-core: Launch) ──
-    game_launch => "Fase 2 (puente) / Fase 3 (núcleo en Rust)";
-    game_kill => "Fase 2 (puente) / Fase 3 (núcleo en Rust)";
 
     // ── Otros ──
     server_status => "Fase 2";
