@@ -117,7 +117,7 @@ Reemplaza `Launch` de `minecraft-java-core` y el parche a `child_process.spawn` 
 |---|---|---|---|
 | `launch({ instance, skipVerify, verifyOnly })` | `game_launch` | `new Launch().Launch(opt)`. Solo recibe el nombre de la instancia y dos banderas; Rust arma URL, rutas, Java, memoria y argumentos a partir de `/instances` y de `configClient` (referencia: `startGame` en `src/assets/js/panels/home.js`). El modo seguro lo sigue aplicando la UI con `api.instances.*Options` | ✅ |
 | `kill()` | `game_kill` | `taskkill /PID … /F /T` sobre el proceso que Rust mismo lanzó (ya no hace falta buscarlo por línea de comando) | ✅ |
-| `on(evento, cb)` → `unlisten` | eventos `game://<evento>` | `launch.on(...)`. Cada evento lleva **un** dato: `progress` y `check` → `{ progress, size }`; `extract` y `patch` → texto; `estimated` → segundos; `speed` → bytes/s; `data` → una línea de la salida del juego (la primera marca que el juego arrancó); `close` → código de salida; `error` → `{ error \| message }` | ✅ |
+| `on(evento, cb)` → `unlisten` | eventos `game://<evento>` | `launch.on(...)`. Cada evento lleva **un** dato: `progress` y `check` → `{ progress, size }`; `extract` y `patch` → texto; `estimated` → segundos; `speed` → bytes/s; `data` → una línea de la salida del juego (la primera marca que el juego arrancó); `close` → código de salida; `cancelled` → sin dato (el jugador canceló antes de que el juego arrancara); `error` → `{ error \| message }` | ✅ |
 
 ## 7. Instancias en disco — `api.instances`
 

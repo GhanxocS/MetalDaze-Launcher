@@ -13,12 +13,12 @@
 //!
 //! Eventos hacia la UI (`game://<nombre>`): `check` y `progress`
 //! (`{ progress, size }`), `speed`, `estimated`, `extract`, `patch`, `data`,
-//! `close` y `error`.
+//! `close`, `cancelled` y `error`.
 
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -52,7 +52,12 @@ pub struct GameState {
     /// Cliente para descargas grandes: sin límite de tiempo total, solo de
     /// conexión y de inactividad.
     downloads: reqwest::Client,
+    /// El jugador pidió cancelar antes de que el juego arrancara.
+    cancel: Arc<AtomicBool>,
 }
+
+/// Marca interna de un lanzamiento cancelado (no es un error que mostrar).
+const CANCELLED: &str = "__cancelado__";
 
 impl GameState {
     pub fn new() -> Self {
@@ -62,15 +67,28 @@ impl GameState {
             .read_timeout(Duration::from_secs(30))
             .build()
             .expect("no se pudo crear el cliente de descargas");
-        Self { slot: Arc::default(), downloads }
+        Self { slot: Arc::default(), downloads, cancel: Arc::default() }
     }
 
-    /// Mata el juego y todos sus procesos hijos.
+    /// Con el juego en marcha: lo mata junto a sus procesos hijos. Antes de
+    /// eso (descargando o instalando): pide cancelar el lanzamiento, que se
+    /// detiene en cuanto el paso en curso lo permite.
     pub fn kill(&self) {
         let Ok(mut slot) = self.slot.lock() else { return };
-        if let Some(child) = slot.child.as_mut() {
-            kill_tree(child);
+        let busy = slot.busy;
+        match slot.child.as_mut() {
+            Some(child) => kill_tree(child),
+            None if busy => self.cancel.store(true, Ordering::Relaxed),
+            None => {}
         }
+    }
+
+    fn cancelled(&self) -> bool {
+        self.cancel.load(Ordering::Relaxed)
+    }
+
+    fn stop_if_cancelled(&self) -> Result<(), String> {
+        if self.cancelled() { Err(CANCELLED.to_owned()) } else { Ok(()) }
     }
 
     /// Al cerrar el launcher: solo se cierra el juego si así está configurado.
@@ -300,11 +318,12 @@ pub fn finish_arguments(game: &mut base::Game, plan: &LaunchPlan) {
 struct Reporter {
     app: AppHandle,
     last_progress: Instant,
+    cancel: Arc<AtomicBool>,
 }
 
 impl Reporter {
-    fn new(app: &AppHandle) -> Self {
-        Self { app: app.clone(), last_progress: Instant::now() - Duration::from_secs(1) }
+    fn new(app: &AppHandle, cancel: Arc<AtomicBool>) -> Self {
+        Self { app: app.clone(), last_progress: Instant::now() - Duration::from_secs(1), cancel }
     }
 
     fn emit(&self, event: &str, payload: Value) {
@@ -323,9 +342,16 @@ impl Reporter {
         }
     }
 
-    fn base_event(&mut self, event: &base::Event) {
+    fn base_event(&mut self, event: base::Event) {
         match event {
-            base::Event::DownloadProgress { size, total_size, .. } => self.amount("progress", *size as u64, *total_size as u64),
+            // portablemc pregunta antes de empezar a descargar: es el punto en
+            // que se le puede decir que no siga.
+            base::Event::DownloadResources { cancel } => {
+                if self.cancel.load(Ordering::Relaxed) {
+                    *cancel = true;
+                }
+            }
+            base::Event::DownloadProgress { size, total_size, .. } => self.amount("progress", size as u64, total_size as u64),
             base::Event::ExtractedBinaries { dir } => self.emit("extract", json!(dir.display().to_string())),
             // portablemc comprueba librerías y recursos sin informar del avance
             // archivo a archivo: se avisa al empezar y al terminar, para que la
@@ -336,7 +362,7 @@ impl Reporter {
         }
     }
 
-    fn mojang_event(&mut self, event: &moj::Event) {
+    fn mojang_event(&mut self, event: moj::Event) {
         if let moj::Event::Base(base) = event {
             self.base_event(base);
         }
@@ -345,13 +371,13 @@ impl Reporter {
 
 impl moj::Handler for Reporter {
     fn on_event(&mut self, event: moj::Event) {
-        self.mojang_event(&event);
+        self.mojang_event(event);
     }
 }
 
 impl forge::Handler for Reporter {
     fn on_event(&mut self, event: forge::Event) {
-        match &event {
+        match event {
             forge::Event::Mojang(event) => self.mojang_event(event),
             forge::Event::RunInstallerProcessor { name, task } => self.emit("patch", json!(format!("{name:?} {}", task.unwrap_or_default()))),
             forge::Event::Installing { .. } | forge::Event::FetchInstaller { .. } => self.emit("patch", json!("Instalando el cargador")),
@@ -362,7 +388,7 @@ impl forge::Handler for Reporter {
 
 impl fabric::Handler for Reporter {
     fn on_event(&mut self, event: fabric::Event) {
-        if let fabric::Event::Mojang(event) = &event {
+        if let fabric::Event::Mojang(event) = event {
             self.mojang_event(event);
         }
     }
@@ -371,7 +397,7 @@ impl fabric::Handler for Reporter {
 // ── Pasos ────────────────────────────────────────────────────────────────
 
 /// Descarga un archivo a un temporal y lo renombra al terminar.
-async fn download_file(client: &reqwest::Client, file: &ManifestFile, destination: &Path, downloaded: &AtomicU64) -> Result<(), String> {
+async fn download_file(client: &reqwest::Client, file: &ManifestFile, destination: &Path, downloaded: &AtomicU64, cancel: &AtomicBool) -> Result<(), String> {
     if let Some(dir) = destination.parent() {
         std::fs::create_dir_all(dir).map_err(|err| format!("{}: {err}", dir.display()))?;
     }
@@ -387,6 +413,9 @@ async fn download_file(client: &reqwest::Client, file: &ManifestFile, destinatio
         let mut out = std::fs::File::create(&temp).map_err(|err| err.to_string())?;
         let mut written = 0u64;
         while let Some(chunk) = response.chunk().await.map_err(|err| err.to_string())? {
+            if cancel.load(Ordering::Relaxed) {
+                return Err(CANCELLED.to_owned());
+            }
             out.write_all(&chunk).map_err(|err| err.to_string())?;
             written += chunk.len() as u64;
             downloaded.fetch_add(chunk.len() as u64, Ordering::Relaxed);
@@ -400,7 +429,7 @@ async fn download_file(client: &reqwest::Client, file: &ManifestFile, destinatio
         Ok(_) => Ok(()),
         Err(err) => {
             let _ = std::fs::remove_file(&temp);
-            Err(format!("{}: {err}", file.path))
+            Err(if err == CANCELLED { err } else { format!("{}: {err}", file.path) })
         }
     }
 }
@@ -408,23 +437,23 @@ async fn download_file(client: &reqwest::Client, file: &ManifestFile, destinatio
 /// Descarga los archivos que faltan, varios a la vez, avisando del avance,
 /// la velocidad y el tiempo restante.
 async fn download_missing(client: reqwest::Client, instance_dir: PathBuf, files: Vec<ManifestFile>, concurrency: usize, mut reporter: Reporter) -> Result<(), String> {
+    let cancel = reporter.cancel.clone();
     let total: u64 = files.iter().map(|file| file.size).sum();
     let downloaded = Arc::new(AtomicU64::new(0));
     let semaphore = Arc::new(tokio::sync::Semaphore::new(concurrency.max(1)));
     let mut tasks = tokio::task::JoinSet::new();
     for file in files {
-        let (client, downloaded, semaphore) = (client.clone(), downloaded.clone(), semaphore.clone());
+        let (client, downloaded, semaphore, cancel) = (client.clone(), downloaded.clone(), semaphore.clone(), cancel.clone());
         let destination = instance_dir.join(&file.path);
         tasks.spawn(async move {
             let _permit = semaphore.acquire_owned().await.map_err(|err| err.to_string())?;
+            if cancel.load(Ordering::Relaxed) {
+                return Err(CANCELLED.to_owned());
+            }
             // Un reintento: los cortes puntuales de red son habituales en descargas largas.
-            let before = downloaded.load(Ordering::Relaxed);
-            match download_file(&client, &file, &destination, &downloaded).await {
-                Ok(()) => Ok(()),
-                Err(_) => {
-                    let _ = before;
-                    download_file(&client, &file, &destination, &downloaded).await
-                }
+            match download_file(&client, &file, &destination, &downloaded, &cancel).await {
+                Err(err) if err != CANCELLED && !cancel.load(Ordering::Relaxed) => download_file(&client, &file, &destination, &downloaded, &cancel).await,
+                other => other,
             }
         });
     }
@@ -454,6 +483,9 @@ async fn download_missing(client: reqwest::Client, instance_dir: PathBuf, files:
             }
         }
     }
+    if cancel.load(Ordering::Relaxed) {
+        return Err(CANCELLED.to_owned());
+    }
     match failure {
         Some(err) => Err(format!("No se pudo descargar un archivo del modpack ({err})")),
         None => Ok(()),
@@ -461,7 +493,8 @@ async fn download_missing(client: reqwest::Client, instance_dir: PathBuf, files:
 }
 
 /// Paso 1: deja la carpeta de la instancia igual que el manifiesto.
-fn sync_modpack(plan: &LaunchPlan, client: &reqwest::Client, reporter: &mut Reporter) -> Result<(), String> {
+fn sync_modpack(plan: &LaunchPlan, state: &GameState, reporter: &mut Reporter) -> Result<(), String> {
+    let client = &state.downloads;
     std::fs::create_dir_all(&plan.instance_dir).map_err(|err| format!("No se pudo crear la carpeta de la instancia: {err}"))?;
     let Some(url) = plan.manifest_url.clone() else { return Ok(()) };
 
@@ -474,17 +507,23 @@ fn sync_modpack(plan: &LaunchPlan, client: &reqwest::Client, reporter: &mut Repo
     })
     .map_err(|err| format!("No se pudo leer el manifiesto del modpack ({err})"))?;
     let files = modpack::parse_manifest(&manifest).map_err(|err| err.to_string())?;
+    state.stop_if_cancelled()?;
 
     let missing: Vec<ManifestFile> = {
         let mut check = reporter.clone();
-        modpack::files_to_download(&plan.instance_dir, &files, &plan.ignored, |done, total| check.amount("check", done as u64, total as u64))
+        modpack::files_to_download(&plan.instance_dir, &files, &plan.ignored, |done, total| {
+            check.amount("check", done as u64, total as u64);
+            !state.cancelled()
+        })
             .into_iter()
             .cloned()
             .collect()
     };
+    state.stop_if_cancelled()?;
     if !missing.is_empty() {
         tauri::async_runtime::block_on(download_missing(client.clone(), plan.instance_dir.clone(), missing, plan.download_concurrency, reporter.clone()))?;
     }
+    state.stop_if_cancelled()?;
     if plan.verify {
         modpack::cleanup(&plan.instance_dir, &files, &plan.ignored);
     }
@@ -562,8 +601,13 @@ fn forward_output(stream: impl std::io::Read + Send + 'static, reporter: Reporte
 
 /// Los tres pasos. Bloquea hasta que el juego se cierra.
 fn run(plan: LaunchPlan, state: &GameState, mut reporter: Reporter) -> Result<i32, String> {
-    sync_modpack(&plan, &state.downloads, &mut reporter)?;
-    let mut game = install(&plan, reporter.clone())?;
+    sync_modpack(&plan, state, &mut reporter)?;
+    state.stop_if_cancelled()?;
+    // Si se cancela durante la instalación, portablemc devuelve un error
+    // propio: lo que cuenta es que el jugador lo pidió.
+    let installed = install(&plan, reporter.clone());
+    state.stop_if_cancelled()?;
+    let mut game = installed?;
     finish_arguments(&mut game, &plan);
 
     if plan.verify_only {
@@ -648,10 +692,11 @@ pub async fn game_launch(
             return Err(ApiError::new("BUSY", "ya hay un lanzamiento en curso"));
         }
         slot.busy = true;
+        game.cancel.store(false, Ordering::Relaxed);
     }
 
     let state = game.inner().clone();
-    let reporter = Reporter::new(&app);
+    let reporter = Reporter::new(&app, state.cancel.clone());
     tauri::async_runtime::spawn_blocking(move || {
         let outcome = run(plan, &state, reporter.clone());
         if let Ok(mut slot) = state.slot.lock() {
@@ -659,6 +704,7 @@ pub async fn game_launch(
         }
         match outcome {
             Ok(code) => reporter.emit("close", json!(code)),
+            Err(message) if message == CANCELLED => reporter.emit("cancelled", Value::Null),
             Err(message) => reporter.emit("error", json!({ "error": message })),
         }
     });

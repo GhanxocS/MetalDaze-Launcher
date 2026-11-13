@@ -764,8 +764,22 @@ class Home {
 
         // El proceso de Java es propiedad de Rust: "Forzar cierre" solo le
         // pide que lo mate (árbol de procesos completo, igual que antes).
+        //
+        // El mismo botón sirve para dos cosas según el momento: antes de que
+        // el juego arranque dice "Cancelar" y detiene la descarga o la
+        // instalación; con el juego abierto dice "Forzar cierre". En ambos
+        // casos llama a api.game.kill() y Rust decide qué corresponde.
+        const forceCloseLabel = forceCloseBtn.querySelector('span')
+        let gameStarted = false
         function killMinecraftProcess() {
-            console.log('[force-close] cierre forzado solicitado')
+            if (gameStarted) {
+                console.log('[force-close] cierre forzado solicitado')
+            } else {
+                console.log('[cancel] cancelación solicitada')
+                // La cancelación no es instantánea (termina el paso en curso).
+                infoText.textContent = t('home.status.cancelling')
+                forceCloseBtn.style.display = 'none'
+            }
             api.game.kill()
         }
 
@@ -795,6 +809,8 @@ class Home {
         instanceRail.style.display = 'none'
         infoBox.style.display = 'block'
         progressBar.style.display = ''
+        forceCloseLabel.textContent = t('home.cancel')
+        forceCloseBtn.style.display = 'flex'
         api.window.setProgressIndeterminate()
 
         onGame('extract', function(e) {
@@ -842,7 +858,6 @@ class Home {
         // empezar a contar el tiempo jugado) se hace solo con la primera; las
         // demás van directo a la consola. En Electron este bloque se repetía
         // entero con cada trozo de salida.
-        let gameStarted = false
         onGame('data', function(e) {
             if (gameStarted) {
                 console.log(e)
@@ -862,11 +877,14 @@ class Home {
                 // "Verificar archivos": la descarga/verificación ya
                 // terminó (es lo único que interesaba) — se mata el JVM
                 // recién arrancado antes de que llegue a mostrar nada.
-                killMinecraftProcess()
+                // (En Tauri, Rust ni siquiera abre el juego en este modo:
+                // no hay nada que matar, solo se oculta el botón.)
+                forceCloseBtn.style.display = 'none'
                 return
             }
 
             playStartedAt = Date.now()
+            forceCloseLabel.textContent = t('home.forceClose')
             forceCloseBtn.style.display = 'flex'
             if (configClient.launcher_config.closeLauncher == 'close-launcher') {
                 api.discord.destroy()
@@ -902,6 +920,22 @@ class Home {
             // Refresca el botón (JUGAR/ACTUALIZAR) por si el hash del
             // manifiesto cambió con esta partida (ver evento 'data' arriba).
             if (self.currentInstance) self.applyInstanceTheme(self.currentInstance)
+        })
+
+        // El jugador canceló antes de que el juego arrancara: se vuelve al
+        // estado de reposo y se avisa. Lo ya descargado queda en disco y se
+        // aprovecha la próxima vez.
+        onGame('cancelled', async function() {
+            if (safeModeBackup) await self.restoreSafeVideoSettings(options.name, safeModeBackup)
+            self.gameStarting = false
+            forceCloseBtn.style.display = 'none'
+            api.window.resetProgress()
+            infoBox.style.display = 'none'
+            playBtn.style.display = ''
+            if (moreWrap) moreWrap.style.display = ''
+            instanceRail.style.display = ''
+            infoText.textContent = t('home.status.verifying')
+            self.showToast(t('home.cancelled'))
         })
 
         // Mismo manejo para el evento 'error' y para un rechazo directo de

@@ -128,12 +128,13 @@ pub fn file_sha1(path: &Path) -> std::io::Result<String> {
 }
 
 /// Qué archivos del manifiesto hay que descargar (`checkBundle`).
-/// `on_check(revisados, total)` informa del avance de la verificación.
+/// `on_check(revisados, total)` informa del avance de la verificación y
+/// devuelve `false` para interrumpirla (cancelación).
 pub fn files_to_download<'a>(
     instance_dir: &Path,
     files: &'a [ManifestFile],
     ignored: &[String],
-    mut on_check: impl FnMut(usize, usize),
+    mut on_check: impl FnMut(usize, usize) -> bool,
 ) -> Vec<&'a ManifestFile> {
     let ignored: HashSet<String> = ignored.iter().map(|path| key(path)).collect();
     let mut missing = Vec::new();
@@ -148,7 +149,9 @@ pub fn files_to_download<'a>(
                 }
             }
         }
-        on_check(index + 1, files.len());
+        if !on_check(index + 1, files.len()) {
+            break;
+        }
     }
     missing
 }
@@ -289,7 +292,7 @@ mod tests {
         // "options.txt" (ruta exacta) y "config" (carpeta) están en ignored.
         let ignored = normalize_ignored(&["options.txt".into(), "config".into(), "options-nuevo.txt".into()]);
         let mut checked = 0;
-        let missing: Vec<&str> = files_to_download(&dir, &files, &ignored, |done, _| checked = done).iter().map(|f| f.path.as_str()).collect();
+        let missing: Vec<&str> = files_to_download(&dir, &files, &ignored, |done, _| { checked = done; true }).iter().map(|f| f.path.as_str()).collect();
         // - options.txt existe y está ignorado por ruta exacta: no se toca.
         // - config/mod.toml NO se protege (solo se ignora la carpeta para la
         //   limpieza): se vuelve a bajar, igual que en Electron.
