@@ -212,11 +212,10 @@ pub async fn backend_get_news(backend: State<'_, Backend>) -> ApiResult<Value> {
     response.json().await.map_err(network_error)
 }
 
-/// Si `/config` no trae `url`, la versión Electron registraba al jugador en esta dirección.
-const REGISTER_FALLBACK_URL: &str = "https://metaldaze-backend-production.up.railway.app";
 
 /// `POST /players/register` con la cuenta activa (home.js lo hacía al abrir
-/// Inicio). La base es el campo `url` de `/config` si es una dirección https.
+/// Inicio). La base es el campo `url` de `/config` si es una dirección https;
+/// si no, el backend principal.
 #[tauri::command]
 pub async fn backend_register_player(backend: State<'_, Backend>, uuid: String, name: String) -> ApiResult<()> {
     let valid_uuid = !uuid.is_empty() && uuid.len() <= 64 && uuid.chars().all(|c| c.is_ascii_hexdigit() || c == '-');
@@ -230,7 +229,10 @@ pub async fn backend_register_player(backend: State<'_, Backend>, uuid: String, 
         .ok()
         .and_then(|config| config.as_ref().and_then(|c| c.get("url")).and_then(Value::as_str).map(str::to_owned))
         .filter(|url| url.starts_with("https://"));
-    let base = configured.unwrap_or_else(|| REGISTER_FALLBACK_URL.to_owned());
+    // Sin `url` en `/config` se usa el backend de siempre. La versión Electron
+    // caía aquí a una dirección antigua de Railway que ya no existe, así que
+    // los registros no llegaban a ningún sitio.
+    let base = configured.unwrap_or_else(|| BACKEND_URL.to_owned());
     let endpoint = format!("{}/players/register", base.trim_end_matches('/'));
     backend
         .client
