@@ -8,7 +8,7 @@ mod paths;
 mod store_crypto;
 mod windows;
 
-use commands::{auth, backend, db, discord, external, game, instances, microsoft, stubs, system, window};
+use commands::{auth, backend, db, discord, external, game, instances, microsoft, stubs, system, updater, window};
 use tauri::Manager;
 
 pub fn run() {
@@ -17,6 +17,8 @@ pub fn run() {
         // se cierra solo, sin tocar al que ya está abierto (que puede estar
         // oculto a propósito mientras el juego corre). Debe registrarse primero.
         .plugin(tauri_plugin_single_instance::init(|_app, _args, _cwd| {}))
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .manage(updater::PendingUpdate::default())
         .manage(db::DbLock::default())
         .manage(db::Secrets::default())
         .manage(backend::Backend::new())
@@ -91,6 +93,9 @@ pub fn run() {
             // Juego
             game::game_launch,
             game::game_kill,
+            // Actualizador
+            updater::updater_check,
+            updater::updater_start,
             // Cuentas (solo modo offline)
             auth::auth_offline_login,
             microsoft::auth_microsoft_login,
@@ -101,8 +106,6 @@ pub fn run() {
             stubs::auth_azauth_login,
             stubs::auth_azauth_verify,
             stubs::server_status,
-            stubs::updater_check,
-            stubs::updater_start,
         ])
         .build(tauri::generate_context!())
         .expect("error al iniciar MetalDaze Launcher")

@@ -29,6 +29,4 @@ sin_portar! {
 
     // ── Otros ──
     server_status => "Fase 2";
-    updater_check => "Fase 2";
-    updater_start => "Fase 2";
 }

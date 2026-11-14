@@ -11,4 +11,5 @@ pub mod instances;
 pub mod microsoft;
 pub mod stubs;
 pub mod system;
+pub mod updater;
 pub mod window;

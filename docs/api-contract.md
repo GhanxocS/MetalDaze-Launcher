@@ -152,9 +152,9 @@ Reemplaza los usos de `fs`/`path` sobre `%APPDATA%\.MetalDaze\instances\<nombre>
 | `api.server.status(ip, port)` → `{ error?, ms, playersConnect }` | `server_status` | `new Status(ip, port).getStatus()`. Hoy es código muerto: `setStatus` sale sin hacer nada porque los elementos de estado del servidor ya no están en el HTML | ⏳ sin prioridad |
 | `api.skins.fetchTexture(url)` → `data:image/png;base64,…` | `skins_fetch_texture` | `nodeFetch(url)` + `buffer.toString('base64')` (`skin2D.js`) | ✅ |
 | `api.discord.init()` / `destroy()` | `discord_init` / `discord_destroy` | `discord-rpc-init` / `-destroy` | ✅ |
-| `api.updater.check()` | `updater_check` | `update-app` (`autoUpdater.checkForUpdates()`) | ⏳ Fase 4 |
-| `api.updater.start()` | `updater_start` | `start-update` | ⏳ Fase 4 |
-| `api.updater.on(evento, cb)` → `unlisten` | eventos `updater://<evento>` | mismos nombres que en Electron: `updateAvailable`, `update-not-available`, `download-progress` (`{ transferred, total }`), `error` | ⏳ Fase 4 |
+| `api.updater.check()` | `updater_check` | `update-app` (`autoUpdater.checkForUpdates()`) | ✅ (sin probar con una versión publicada) |
+| `api.updater.start()` | `updater_start` | `start-update` | ✅ (sin probar con una versión publicada) |
+| `api.updater.on(evento, cb)` → `unlisten` | eventos `updater://<evento>` | mismos nombres que en Electron: `updateAvailable`, `update-not-available`, `download-progress` (`{ transferred, total }`), `error` | ✅ (sin probar con una versión publicada) |
 | `api.updater.latestRelease()` → `{ tag_name, html_url, assets }` | `updater_latest_release` | `nodeFetch('https://api.github.com/repos/GhanxocS/MetalDaze-Launcher/releases/latest')` (`home.js`) y la búsqueda de instalador para macOS/Linux (`index.js`) | ✅ |
 
 ## 9. Inventario: módulos de Node por archivo → función del contrato

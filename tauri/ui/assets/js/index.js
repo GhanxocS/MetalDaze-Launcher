@@ -58,12 +58,11 @@ class Splash {
     async checkUpdate() {
         this.setStatus(`Buscando actualizaciones...`);
 
-        api.updater.check().then().catch(err => {
-            console.error('Error al buscar actualizaciones:', err);
-            return this.maintenanceCheck();
-        });
+        // Primero se escucha y después se pregunta: Rust puede contestar antes
+        // de que la suscripción esté activa (en Electron el orden no importaba).
+        const escuchas = []
 
-        api.updater.on('updateAvailable', () => {
+        escuchas.push(api.updater.on('updateAvailable', () => {
             this.setStatus(`¡Hay una actualización disponible! Descargando...`);
             if (api.system.platform == 'win32') {
                 this.toggleProgress();
@@ -71,22 +70,28 @@ class Splash {
             } else {
                 return this.dowloadUpdate();
             }
-        })
+        }))
 
-        api.updater.on('error', (err) => {
+        escuchas.push(api.updater.on('error', (err) => {
             console.error('Error de actualizacion:', err);
             return this.maintenanceCheck();
-        })
+        }))
 
-        api.updater.on('download-progress', (progress) => {
+        escuchas.push(api.updater.on('download-progress', (progress) => {
             api.window.setProgress(progress.transferred, progress.total)
             this.setProgress(progress.transferred, progress.total);
-        })
+        }))
 
-        api.updater.on('update-not-available', () => {
+        escuchas.push(api.updater.on('update-not-available', () => {
             console.log("El launcher está actualizado.");
             this.maintenanceCheck();
-        })
+        }))
+
+        await Promise.all(escuchas.map(dejar => dejar.ready))
+        api.updater.check().then().catch(err => {
+            console.error('Error al buscar actualizaciones:', err);
+            return this.maintenanceCheck();
+        });
     }
 
     getLatestReleaseForOS(os, preferredFormat, asset) {
