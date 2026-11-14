@@ -465,12 +465,14 @@ class Home {
         if (!opened) this.showToast(t('home.more.crashes.empty'))
     }
 
-    // "Modo seguro" real de Mojang: resetea gráficos/distancia de render y
-    // desactiva resourcepacks — NO desactiva mods (ver nota larga en
-    // startGame: minecraft-java-core redescarga cualquier archivo del
-    // manifest que falte en disco sin importar qué se renombre a mano).
-    // options.txt está en la lista "ignored" de la instancia (no lo toca
-    // la verificación de archivos), así que es seguro editarlo directo acá.
+    // Modo seguro: el juego arranca con TODAS las opciones por defecto
+    // (gráficos, distancia, paquetes de recursos, controles, idioma...).
+    // Se guarda una copia de options.txt, se borra para esta partida y se
+    // devuelve al cerrar (restoreSafeVideoSettings). NO desactiva mods: la
+    // sincronización del modpack volvería a bajar cualquier archivo del
+    // manifiesto que falte. options.txt está en la lista "ignored" de la
+    // instancia (la verificación no lo toca), así que es seguro moverlo acá.
+    // Lo que el jugador cambie dentro del juego en modo seguro se pierde.
     async applySafeVideoSettings(instanceName) {
         try {
             // readOptions devuelve null si options.txt todavía no existe.
@@ -478,28 +480,7 @@ class Home {
             const existed = current !== null
             const original = existed ? current : ''
 
-            const safeOverrides = {
-                fancyGraphics: 'false',
-                renderDistance: '8',
-                resourcePacks: '[]',
-                incompatibleResourcePacks: '[]',
-            }
-            const lines = existed ? original.split('\n') : []
-            const seen = new Set()
-            const patched = lines.map(function(line) {
-                const sep = line.indexOf(':')
-                const key = sep === -1 ? null : line.slice(0, sep)
-                if (key && Object.prototype.hasOwnProperty.call(safeOverrides, key)) {
-                    seen.add(key)
-                    return key + ':' + safeOverrides[key]
-                }
-                return line
-            })
-            for (const key of Object.keys(safeOverrides)) {
-                if (!seen.has(key)) patched.push(key + ':' + safeOverrides[key])
-            }
-
-            await api.instances.writeOptions(instanceName, patched.join('\n'))
+            await api.instances.deleteOptions(instanceName)
             return { original, existed }
         } catch (e) {
             console.error('[SafeMode] No se pudo aplicar la configuración segura:', e)
@@ -695,9 +676,8 @@ class Home {
     // INICIAR JUEGO
     // ══════════════════════════════════════════════════════
 
-    // opts.safeMode: resetea video settings + desactiva resourcepacks para
-    // este lanzamiento (ver applySafeVideoSettings) — igual que "modo
-    // seguro" del launcher oficial de Mojang. No desactiva mods: el bundle
+    // opts.safeMode: arranca con todas las opciones del juego por defecto
+    // para este lanzamiento (ver applySafeVideoSettings). No desactiva mods: el bundle
     // de minecraft-java-core redescarga cualquier archivo del manifest que
     // no encuentre en disco sin importar la lista "ignored" (lo confirmé
     // leyendo Minecraft-Bundle.js), así que sacar la carpeta mods de en
