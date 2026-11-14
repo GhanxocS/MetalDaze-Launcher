@@ -265,12 +265,22 @@ pub fn build_plan(request: &LaunchRequest, root: PathBuf, instance: &Value, conf
     let verify = if request.verify_only { true } else if request.skip_verify { false } else { instance_verify };
     let concurrency = number(config_client, "/launcher_config/download_multi").unwrap_or(5.0).clamp(1.0, 30.0) as usize;
 
+    // La ruta de Java la elige el jugador en Ajustes y queda en la base de
+    // datos, que la UI puede escribir: solo se acepta un ejecutable de Java.
+    let java_path = text(config_client, "/java_config/java_path").map(PathBuf::from);
+    if let Some(path) = &java_path {
+        let name = path.file_name().and_then(|name| name.to_str()).unwrap_or_default().to_ascii_lowercase();
+        if !matches!(name.as_str(), "java" | "java.exe" | "javaw" | "javaw.exe") || !path.is_absolute() {
+            return Err(invalid("la ruta de Java configurada no apunta a java ni a javaw"));
+        }
+    }
+
     Ok(LaunchPlan {
         instance: request.instance.clone(),
         instance_dir: root.join("instances").join(&request.instance),
         root,
         loader: loader_spec(instance)?,
-        java_path: text(config_client, "/java_config/java_path").map(PathBuf::from),
+        java_path,
         memory_mb: (min.min(max), max),
         resolution,
         jvm_args: string_list(instance, "/jvm_args"),
@@ -301,6 +311,10 @@ pub fn finish_arguments(game: &mut base::Game, plan: &LaunchPlan) {
     let mut jvm = vec![format!("-Xms{}M", plan.memory_mb.0), format!("-Xmx{}M", plan.memory_mb.1)];
     jvm.extend(plan.jvm_args.iter().cloned());
     game.jvm_args.splice(0..0, jvm);
+    // Sin la configuración de registro de Mojang el juego escribe texto
+    // normal; con ella emite cada línea como un bloque XML pensado para el
+    // launcher oficial, que aquí solo ensucia la consola.
+    game.jvm_args.retain(|arg| !arg.starts_with("-Dlog4j.configurationFile="));
     if let Some((token, user_type, xuid)) = &plan.auth.online {
         set_option(&mut game.game_args, "--accessToken", token);
         set_option(&mut game.game_args, "--userType", user_type);
@@ -550,7 +564,10 @@ fn configure(mojang: &mut moj::Installer, plan: &LaunchPlan) {
 }
 
 /// Paso 2: juego, Java y cargador. Devuelve la línea de comandos lista.
-fn install(plan: &LaunchPlan, reporter: Reporter) -> Result<base::Game, String> {
+fn install<H>(plan: &LaunchPlan, reporter: H) -> Result<base::Game, String>
+where
+    H: moj::Handler + forge::Handler + fabric::Handler,
+{
     let game = match &plan.loader {
         LoaderSpec::Vanilla { minecraft } => {
             let mut installer = moj::Installer::new(minecraft.as_str());
@@ -794,6 +811,14 @@ mod tests {
         let fast = LaunchRequest { instance: "Velgrave Classic".into(), skip_verify: true, verify_only: false };
         assert!(!build_plan(&fast, root.clone(), &instance("forge", "47.4.2"), &config_client(), &xbox_account()).unwrap().verify);
         assert!(build_plan(&request("../fuera"), root.clone(), &instance("forge", "47.4.2"), &config_client(), &xbox_account()).is_err());
+        let with_java = |path: &str| {
+            let mut config = config_client();
+            config["java_config"]["java_path"] = json!(path);
+            build_plan(&request("Velgrave Classic"), root.clone(), &instance("forge", "47.4.2"), &config, &xbox_account())
+        };
+        assert!(with_java("C:/Program Files/Java/jdk-21/bin/javaw.exe").is_ok());
+        assert!(with_java("C:/Windows/System32/cmd.exe").is_err());
+        assert!(with_java("javaw.exe").is_err(), "una ruta relativa no se acepta");
         let mut bad_url = instance("forge", "47.4.2");
         bad_url["url"] = json!("file:///C:/manifiesto.json");
         assert!(build_plan(&request("Velgrave Classic"), root, &bad_url, &config_client(), &xbox_account()).is_err());
@@ -807,11 +832,71 @@ mod tests {
             jvm_file: PathBuf::from("javaw.exe"),
             mc_dir: plan.instance_dir.clone(),
             main_class: "Main".into(),
-            jvm_args: vec!["-cp".into(), "a.jar".into()],
+            jvm_args: vec!["-Dlog4j.configurationFile=C:/x/client-1.12.xml".into(), "-cp".into(), "a.jar".into()],
             game_args: ["--username", "Jugador", "--accessToken", "", "--userType", "", "--xuid", ""].map(String::from).to_vec(),
         };
         finish_arguments(&mut game, &plan);
         assert_eq!(game.jvm_args, ["-Xms2048M", "-Xmx4096M", "-XX:+UseG1GC", "-cp", "a.jar"]);
         assert_eq!(game.game_args, ["--username", "Jugador", "--accessToken", "TOKEN", "--userType", "msa", "--xuid", "2535"]);
+    }
+
+    /// Prueba real (descarga y abre Minecraft): instala el cargador indicado
+    /// y comprueba que el juego llega al menú principal. Para los tipos de
+    /// instancia que el backend no tiene (vanilla, Fabric, Quilt).
+    ///
+    /// Variables: MD_PRUEBA_ROOT (carpeta de juego de pruebas),
+    /// MD_PRUEBA_LOADER (none, fabric, quilt, forge, neoforge),
+    /// MD_PRUEBA_MC y, opcional, MD_PRUEBA_BUILD.
+    #[test]
+    #[ignore = "abre Minecraft; necesita MD_PRUEBA_ROOT, MD_PRUEBA_LOADER y MD_PRUEBA_MC"]
+    fn lanza_hasta_el_menu() {
+        use std::io::{BufRead, BufReader};
+        let var = |name: &str| std::env::var(name).unwrap_or_else(|_| panic!("definir {name}"));
+        let (root, loader, minecraft) = (PathBuf::from(var("MD_PRUEBA_ROOT")), var("MD_PRUEBA_LOADER"), var("MD_PRUEBA_MC"));
+        let build = std::env::var("MD_PRUEBA_BUILD").unwrap_or_else(|_| "latest".into());
+        let name = format!("prueba-{loader}-{minecraft}");
+        let instance = json!({ "name": name, "loader": { "minecraft_version": minecraft, "loader_type": loader, "loader_version": build } });
+        let account = json!({ "access_token": "0", "uuid": "00000000000040008000000000000001", "name": "PruebaMD", "meta": { "type": "Mojang", "online": false } });
+        let plan = build_plan(&request(&name), root, &instance, &config_client(), &account).unwrap();
+        std::fs::create_dir_all(&plan.instance_dir).unwrap();
+
+        let started = Instant::now();
+        let mut game = install(&plan, ()).expect("instalación");
+        finish_arguments(&mut game, &plan);
+        println!("instalado en {:.0}s; clase principal {}", started.elapsed().as_secs_f32(), game.main_class);
+
+        let mut child = game.command().stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().expect("lanzar Java");
+        let (tx, rx) = std::sync::mpsc::channel::<String>();
+        for stream in [Box::new(child.stdout.take().unwrap()) as Box<dyn std::io::Read + Send>, Box::new(child.stderr.take().unwrap())] {
+            let tx = tx.clone();
+            std::thread::spawn(move || {
+                for line in BufReader::new(stream).lines().map_while(Result::ok) {
+                    let _ = tx.send(line);
+                }
+            });
+        }
+        drop(tx);
+        let deadline = Instant::now() + Duration::from_secs(300);
+        let mut reached = false;
+        let mut lines = 0;
+        while Instant::now() < deadline {
+            match rx.recv_timeout(Duration::from_millis(500)) {
+                Ok(line) => {
+                    lines += 1;
+                    if line.contains("Sound engine started") {
+                        reached = true;
+                        break;
+                    }
+                }
+                Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => break,
+                Err(_) => {}
+            }
+        }
+        std::thread::sleep(Duration::from_secs(if reached { 6 } else { 0 }));
+        let alive = child.try_wait().ok().flatten().is_none();
+        kill_tree(&mut child);
+        let _ = child.wait();
+        println!("RESULTADO {loader} {minecraft}: menú={reached} vivo_tras_6s={alive} líneas={lines} total={:.0}s", started.elapsed().as_secs_f32());
+        assert!(reached && alive, "el juego no llegó al menú principal");
     }
 }

@@ -157,6 +157,9 @@ class Launcher {
         let configClient = await this.db.readData('configClient')
         let account_selected = configClient ? configClient.account_selected : null
         let popupRefresh = new popup();
+        // Alguna cuenta no se pudo refrescar por un fallo de red o de los
+        // servicios de Microsoft (ver más abajo): se avisa al terminar.
+        let sessionNotRefreshed = false
 
         if (accounts?.length) {
 
@@ -186,12 +189,25 @@ class Launcher {
                     let refresh_accounts = await api.auth.microsoftRefresh(account);
 
                     if (refresh_accounts.error) {
+                        // Solo se borra la cuenta cuando Microsoft rechaza la
+                        // sesión guardada (hay que volver a iniciar sesión sí
+                        // o sí). Si lo que falló es la red o algún servicio de
+                        // Xbox/Minecraft, la cuenta se conserva tal cual: en
+                        // la versión Electron cualquier fallo la borraba.
+                        const temporary = ['temporarily_unavailable', 'server_error']
+                        const rejected = refresh_accounts.errorType === 'oauth2' && !temporary.includes(refresh_accounts.error)
+                        console.error(`[Account] ${account.name}: ${refresh_accounts.errorType || 'error'} — ${typeof refresh_accounts.error === 'string' ? refresh_accounts.error : JSON.stringify(refresh_accounts.error)}`);
+                        if (!rejected) {
+                            sessionNotRefreshed = true
+                            await addAccount(account)
+                            if (account_ID == account_selected) accountSelect(account)
+                            continue;
+                        }
                         await this.db.deleteData('accounts', account_ID)
                         if (account_ID == account_selected) {
                             configClient.account_selected = null
                             await this.db.updateData('configClient', configClient)
                         }
-                        console.error(`[Account] ${account.name}: ${refresh_accounts.errorMessage}`);
                         continue;
                     }
 
@@ -287,8 +303,11 @@ class Launcher {
             }
 
             if (!accounts.length) {
-                config.account_selected = null
-                await this.db.updateData('configClient', config);
+                // (La versión Electron guardaba aquí el objeto `config` del
+                // backend en lugar de configClient, con lo que se perdían
+                // todos los ajustes del launcher.)
+                configClient.account_selected = null
+                await this.db.updateData('configClient', configClient);
                 popupRefresh.closePopup()
                 api.window.setLoginSize();
                 return changePanel("login")
@@ -297,6 +316,14 @@ class Launcher {
             popupRefresh.closePopup()
             api.window.setHomeSize()
             changePanel("home");
+            if (sessionNotRefreshed) {
+                new popup().openPopup({
+                    title: 'Sesión sin actualizar',
+                    content: 'No se pudo contactar con los servicios de Microsoft. Tu cuenta sigue guardada; si el juego no te deja entrar a servidores, vuelve a abrir el launcher más tarde.',
+                    color: 'var(--color)',
+                    options: true
+                });
+            }
         } else {
             popupRefresh.closePopup()
             api.window.setLoginSize();

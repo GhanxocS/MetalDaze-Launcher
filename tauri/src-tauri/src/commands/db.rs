@@ -11,6 +11,7 @@
 //! - Desarrollo (build de depuración): texto plano, como con `NODE_ENV=dev`.
 //!   Para probar el cifrado en desarrollo: variable `MD_DB_ENCRYPTED=1`.
 
+use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Mutex;
 
@@ -31,6 +32,72 @@ const KEY_FILE_NAME: &str = "key.txt";
 pub struct DbLock(Mutex<()>);
 
 type Tables = Map<String, Value>;
+
+// ── Tokens de las cuentas ────────────────────────────────────────────────
+//
+// La UI nunca ve ni escribe los tokens de una cuenta. Si algún día se colara
+// código ajeno en la interfaz, no podría leerlos para robar la sesión.
+// - Al leer `accounts`, las filas salen sin estos campos.
+// - Al guardar, los valores que mande la UI se ignoran: los tokens se toman
+//   de lo que Rust acaba de obtener (login o refresco) o de la fila guardada.
+// El archivo en disco conserva la misma forma que en la versión Electron.
+
+const ACCOUNTS: &str = "accounts";
+const SECRET_FIELDS: [&str; 3] = ["access_token", "refresh_token", "client_token"];
+
+/// Tokens recién obtenidos por Rust, a la espera de que la UI guarde la
+/// cuenta. Se indexan por el uuid de la cuenta y se consumen al guardar.
+#[derive(Default)]
+pub struct Secrets(Mutex<HashMap<String, Map<String, Value>>>);
+
+fn account_uuid(row: &Map<String, Value>) -> Option<String> {
+    row.get("uuid").and_then(Value::as_str).filter(|uuid| !uuid.is_empty()).map(str::to_owned)
+}
+
+fn secrets_of(row: &Map<String, Value>) -> Map<String, Value> {
+    SECRET_FIELDS.iter().filter_map(|field| row.get(*field).map(|value| ((*field).to_owned(), value.clone()))).collect()
+}
+
+/// Quita los tokens de una cuenta antes de entregarla a la UI.
+pub fn redact(account: &mut Value) {
+    if let Value::Object(row) = account {
+        for field in SECRET_FIELDS {
+            row.remove(field);
+        }
+    }
+}
+
+impl Secrets {
+    /// Guarda los tokens de una cuenta recién obtenida y la devuelve sin ellos.
+    pub fn keep(&self, mut account: Value) -> Value {
+        if let Value::Object(row) = &account {
+            if let (Some(uuid), Ok(mut pending)) = (account_uuid(row), self.0.lock()) {
+                pending.insert(uuid, secrets_of(row));
+            }
+        }
+        redact(&mut account);
+        account
+    }
+
+    /// Pone en `row` los tokens que le corresponden: los recién obtenidos para
+    /// ese uuid o, si no hay, los de la fila ya guardada de la misma cuenta.
+    fn restore(&self, row: &mut Map<String, Value>, stored: Option<&Value>) {
+        for field in SECRET_FIELDS {
+            row.remove(field);
+        }
+        let Some(uuid) = account_uuid(row) else { return };
+        let pending = self.0.lock().ok().and_then(|mut pending| pending.remove(&uuid));
+        let from_stored = || {
+            stored
+                .and_then(Value::as_object)
+                .filter(|stored| account_uuid(stored).as_deref() == Some(uuid.as_str()))
+                .map(secrets_of)
+        };
+        if let Some(secrets) = pending.or_else(from_stored) {
+            row.extend(secrets);
+        }
+    }
+}
 
 fn validate_table(table: &str) -> ApiResult<()> {
     let valid = !table.is_empty()
@@ -156,9 +223,12 @@ fn require_object(data: Value) -> ApiResult<Map<String, Value>> {
 
 /// Inserta una fila con `ID` = máximo actual + 1 y la devuelve.
 #[tauri::command]
-pub async fn db_create(app: AppHandle, lock: State<'_, DbLock>, table: String, data: Value) -> ApiResult<Value> {
+pub async fn db_create(app: AppHandle, lock: State<'_, DbLock>, secrets: State<'_, Secrets>, table: String, data: Value) -> ApiResult<Value> {
     validate_table(&table)?;
     let mut row = require_object(data)?;
+    if table == ACCOUNTS {
+        secrets.restore(&mut row, None);
+    }
 
     let _guard = lock.0.lock().map_err(|_| ApiError::io("base de datos bloqueada"))?;
     let mut tables = Store::for_app(&app)?.load()?;
@@ -171,10 +241,14 @@ pub async fn db_create(app: AppHandle, lock: State<'_, DbLock>, table: String, d
         .unwrap_or(0);
     row.insert("ID".into(), Value::from(max_id + 1));
 
-    let row = Value::Object(row);
+    let mut row = Value::Object(row);
     table_rows.push(row.clone());
+    let is_accounts = table == ACCOUNTS;
     tables.insert(table, Value::Array(table_rows));
     Store::for_app(&app)?.save(&tables)?;
+    if is_accounts {
+        redact(&mut row);
+    }
     Ok(row)
 }
 
@@ -184,7 +258,11 @@ pub async fn db_read(app: AppHandle, lock: State<'_, DbLock>, table: String, key
     validate_table(&table)?;
     let _guard = lock.0.lock().map_err(|_| ApiError::io("base de datos bloqueada"))?;
     let tables = Store::for_app(&app)?.load()?;
-    Ok(rows(&tables, &table).into_iter().find(|row| id_matches(row, &key)))
+    let mut found = rows(&tables, &table).into_iter().find(|row| id_matches(row, &key));
+    if table == ACCOUNTS {
+        found.iter_mut().for_each(redact);
+    }
+    Ok(found)
 }
 
 #[tauri::command]
@@ -192,21 +270,29 @@ pub async fn db_read_all(app: AppHandle, lock: State<'_, DbLock>, table: String)
     validate_table(&table)?;
     let _guard = lock.0.lock().map_err(|_| ApiError::io("base de datos bloqueada"))?;
     let tables = Store::for_app(&app)?.load()?;
-    Ok(rows(&tables, &table))
+    let mut all = rows(&tables, &table);
+    if table == ACCOUNTS {
+        all.iter_mut().for_each(redact);
+    }
+    Ok(all)
 }
 
 /// Reemplaza la fila con ese `ID`; si no existe, la agrega.
 #[tauri::command]
-pub async fn db_update(app: AppHandle, lock: State<'_, DbLock>, table: String, data: Value, key: Value) -> ApiResult<()> {
+pub async fn db_update(app: AppHandle, lock: State<'_, DbLock>, secrets: State<'_, Secrets>, table: String, data: Value, key: Value) -> ApiResult<()> {
     validate_table(&table)?;
     let mut row = require_object(data)?;
     row.insert("ID".into(), key.clone());
-    let row = Value::Object(row);
 
     let _guard = lock.0.lock().map_err(|_| ApiError::io("base de datos bloqueada"))?;
     let mut tables = Store::for_app(&app)?.load()?;
     let mut table_rows = rows(&tables, &table);
-    match table_rows.iter().position(|item| id_matches(item, &key)) {
+    let position = table_rows.iter().position(|item| id_matches(item, &key));
+    if table == ACCOUNTS {
+        secrets.restore(&mut row, position.map(|index| &table_rows[index]));
+    }
+    let row = Value::Object(row);
+    match position {
         Some(index) => table_rows[index] = row,
         None => table_rows.push(row),
     }
@@ -289,6 +375,54 @@ mod tests {
         let store = Store { dir: plain.dir.clone(), encrypted: true };
         assert_eq!(store.load().unwrap(), sample());
         std::fs::remove_dir_all(&store.dir).unwrap();
+    }
+
+    fn account(uuid: &str, token: &str) -> Value {
+        serde_json::json!({ "access_token": token, "refresh_token": format!("r-{token}"), "client_token": "c", "uuid": uuid, "name": "Jugador", "meta": { "type": "Xbox" } })
+    }
+
+    #[test]
+    fn la_ui_recibe_las_cuentas_sin_tokens() {
+        let secrets = Secrets::default();
+        let seen = secrets.keep(account("aaaa", "T1"));
+        assert_eq!(seen["name"], "Jugador");
+        for field in SECRET_FIELDS {
+            assert!(seen.get(field).is_none(), "{field}");
+        }
+    }
+
+    #[test]
+    fn al_guardar_se_usan_los_tokens_recien_obtenidos() {
+        let secrets = Secrets::default();
+        let seen = secrets.keep(account("aaaa", "T1"));
+        let mut row = seen.as_object().unwrap().clone();
+        // Aunque la UI intente colar un token, se ignora.
+        row.insert("access_token".into(), "FALSO".into());
+        secrets.restore(&mut row, None);
+        assert_eq!(row["access_token"], "T1");
+        assert_eq!(row["refresh_token"], "r-T1");
+        // Los tokens pendientes se consumen: una segunda cuenta sin login no los hereda.
+        let mut other = seen.as_object().unwrap().clone();
+        secrets.restore(&mut other, None);
+        assert!(other.get("access_token").is_none());
+    }
+
+    #[test]
+    fn al_actualizar_se_conservan_los_tokens_guardados_de_la_misma_cuenta() {
+        let secrets = Secrets::default();
+        let stored = account("aaaa", "GUARDADO");
+        let mut same = serde_json::json!({ "uuid": "aaaa", "name": "Nuevo nombre" }).as_object().unwrap().clone();
+        secrets.restore(&mut same, Some(&stored));
+        assert_eq!(same["access_token"], "GUARDADO");
+        // Otra cuenta escrita sobre la misma fila no hereda la sesión ajena.
+        let mut different = serde_json::json!({ "uuid": "bbbb", "name": "Otro" }).as_object().unwrap().clone();
+        secrets.restore(&mut different, Some(&stored));
+        assert!(different.get("access_token").is_none());
+        // Un refresco reciente tiene prioridad sobre lo guardado.
+        secrets.keep(account("aaaa", "FRESCO"));
+        let mut refreshed = serde_json::json!({ "uuid": "aaaa" }).as_object().unwrap().clone();
+        secrets.restore(&mut refreshed, Some(&stored));
+        assert_eq!(refreshed["access_token"], "FRESCO");
     }
 
     /// Escribe una base cifrada en la carpeta indicada, para que la lea la

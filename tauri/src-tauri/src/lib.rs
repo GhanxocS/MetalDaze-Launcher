@@ -18,6 +18,7 @@ pub fn run() {
         // oculto a propósito mientras el juego corre). Debe registrarse primero.
         .plugin(tauri_plugin_single_instance::init(|_app, _args, _cwd| {}))
         .manage(db::DbLock::default())
+        .manage(db::Secrets::default())
         .manage(backend::Backend::new())
         .manage(discord::Discord::default())
         .manage(game::GameState::new())

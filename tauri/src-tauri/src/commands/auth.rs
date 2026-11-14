@@ -5,6 +5,7 @@
 use serde_json::{json, Value};
 use uuid::Uuid;
 
+use crate::commands::db::Secrets;
 use crate::error::{ApiError, ApiResult};
 
 /// Equivale a `Mojang.login(nombre)` sin contraseña de minecraft-java-core
@@ -16,17 +17,17 @@ use crate::error::{ApiError, ApiResult};
 /// cambia en cada inicio del launcher. Se conserva igual; decidir en la
 /// Fase 3 si conviene un uuid estable derivado del nombre.
 #[tauri::command]
-pub fn auth_offline_login(name: String) -> ApiResult<Value> {
+pub fn auth_offline_login(secrets: tauri::State<'_, Secrets>, name: String) -> ApiResult<Value> {
     if name.is_empty() || name.chars().count() > 64 || name.chars().any(char::is_control) {
         return Err(ApiError::invalid_argument("nombre de usuario no válido"));
     }
     let uuid = Uuid::new_v4().simple().to_string();
-    Ok(json!({
+    Ok(secrets.keep(json!({
         "access_token": uuid,
         "client_token": uuid,
         "uuid": uuid,
         "name": name,
         "user_properties": "{}",
         "meta": { "online": false, "type": "Mojang" }
-    }))
+    })))
 }

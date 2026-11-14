@@ -20,6 +20,7 @@ use tauri::{AppHandle, Manager, State, Url, WebviewUrl, WebviewWindowBuilder, Wi
 use uuid::Uuid;
 
 use crate::commands::backend::Backend;
+use crate::commands::db::{self, DbLock, Secrets};
 use crate::error::{ApiError, ApiResult};
 
 /// Los mismos valores por defecto que minecraft-java-core.
@@ -294,7 +295,7 @@ async fn token_to_account(client: &reqwest::Client, form: &[(&str, &str)]) -> Va
 /// `{ code, message }` en vez de devolver un objeto de error, que login.js
 /// habría guardado como si fuera una cuenta.
 #[tauri::command]
-pub async fn auth_microsoft_login(app: AppHandle, backend: State<'_, Backend>) -> ApiResult<Value> {
+pub async fn auth_microsoft_login(app: AppHandle, backend: State<'_, Backend>, secrets: State<'_, Secrets>) -> ApiResult<Value> {
     let client_id = client_id(&backend);
     let Some(code) = ask_for_code(&app, &client_id).await? else {
         return Ok(Value::String("cancel".into()));
@@ -311,7 +312,8 @@ pub async fn auth_microsoft_login(app: AppHandle, backend: State<'_, Backend>) -
         let detail = account.get("error").map(|e| e.as_str().map(str::to_owned).unwrap_or_else(|| e.to_string())).unwrap_or_default();
         return Err(ApiError::new("AUTH", format!("No se pudo iniciar sesión ({kind}): {detail}")));
     }
-    Ok(account)
+    // La UI recibe la cuenta sin tokens; se le añaden al guardarla (db.rs).
+    Ok(secrets.keep(account))
 }
 
 /// ¿Sigue valiendo el token de Minecraft? Misma comparación que la librería
@@ -322,32 +324,57 @@ fn token_still_valid(account: &Value, now: f64) -> bool {
 
 /// Refresco de una cuenta guardada (`Microsoft.refresh`): si el token sigue
 /// vigente solo se actualiza el perfil; si no, se pide uno nuevo con el
-/// refresh_token. Devuelve la cuenta, o `{ error, … }` como la librería
-/// (launcher.js borra la cuenta cuando recibe un error).
+/// refresh_token. Devuelve la cuenta, o `{ error, errorType, … }` como la
+/// librería. launcher.js solo borra la cuenta si `errorType` es `oauth2`
+/// (Microsoft rechazó la sesión); con `network` u otro la conserva.
 #[tauri::command]
-pub async fn auth_microsoft_refresh(backend: State<'_, Backend>, account: Value) -> ApiResult<Value> {
-    if !account.is_object() {
-        return Err(ApiError::invalid_argument("cuenta no válida"));
+pub async fn auth_microsoft_refresh(
+    app: AppHandle,
+    backend: State<'_, Backend>,
+    lock: State<'_, DbLock>,
+    secrets: State<'_, Secrets>,
+    account: Value,
+) -> ApiResult<Value> {
+    // La UI solo identifica la cuenta: los tokens se leen de la base de datos.
+    let id = account.get("ID").cloned().ok_or_else(|| ApiError::invalid_argument("cuenta no válida"))?;
+    let stored = db::read_row(&app, &lock, "accounts", &id)?.ok_or_else(|| ApiError::invalid_argument("la cuenta ya no existe"))?;
+    if stored.get("uuid") != account.get("uuid") {
+        return Err(ApiError::invalid_argument("la cuenta no coincide con la guardada"));
     }
+    let refreshed = refresh_account(&backend, stored).await;
+    Ok(if has_error(&refreshed) {
+        // Los objetos de error de la librería arrastran el refresh_token.
+        let mut error = refreshed;
+        db::redact(&mut error);
+        error
+    } else {
+        secrets.keep(refreshed)
+    })
+}
+
+/// El refresco en sí, con la cuenta completa (tokens incluidos).
+async fn refresh_account(backend: &Backend, account: Value) -> Value {
     let client = backend.client();
     if token_still_valid(&account, now_ms()) {
         let token = account.get("access_token").and_then(Value::as_str).unwrap_or_default();
         let profile = get_profile(client, token).await;
         if profile.get("error").is_some() {
-            return Ok(profile);
+            // Con el token aún vigente, un fallo al leer el perfil es un problema
+            // del servicio, no de la sesión: se marca para que la UI no borre la cuenta.
+            return error_object(profile["error"].clone(), "mcProfile", &profile, None);
         }
         let mut account = account;
         account["profile"] = json!({ "skins": profile["skins"], "capes": profile["capes"] });
-        return Ok(account);
+        return account;
     }
     let refresh_token = account.get("refresh_token").and_then(Value::as_str).unwrap_or_default().to_owned();
-    let client_id = client_id(&backend);
-    Ok(token_to_account(client, &[
+    let client_id = client_id(backend);
+    token_to_account(client, &[
         ("grant_type", "refresh_token"),
         ("client_id", &client_id),
         ("refresh_token", &refresh_token),
     ])
-    .await)
+    .await
 }
 
 #[cfg(test)]
