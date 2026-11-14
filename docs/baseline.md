@@ -129,3 +129,75 @@ de esta migración.
    referencia para la medición de la Fase 4. Dato preliminar: el ejecutable de Tauri en modo
    producción pesa 5,5 MB (con la interfaz dentro; sin instalador y con buena parte de las
    funciones aún sin portar, así que crecerá).
+
+## Cierre de la Fase 3 (2026-11-14)
+
+### Lanzamiento, probado hasta el menú principal
+
+| Qué | Cómo | Resultado |
+|---|---|---|
+| NeoForge 1.21.1 (instancia real, 3 mods) | Botón JUGAR, cuenta Microsoft | ✅ |
+| Velgrave Classic: Forge 1.20.1, 175 mods, 880 MB | Botón JUGAR, cuenta Microsoft | ✅ |
+| Entrar a un servidor con la cuenta Microsoft | Probado por el usuario | ✅ |
+| Vanilla 1.8.9, 1.12.2, 1.16.5 y 1.21.1 | Prueba `lanza_hasta_el_menu` | ✅ |
+| Forge 1.12.2 (recomendada) | Prueba `lanza_hasta_el_menu` | ✅ |
+| Fabric y Quilt 1.21.1 | Prueba `lanza_hasta_el_menu` | ✅ |
+| "Verificar archivos" | Menú de tres puntos | ✅ 7 s, sin abrir el juego |
+| Cancelar una descarga al 17 % | Botón Cancelar | ✅ 0,4 s, sin archivos a medias |
+| "Forzar cierre" | Botón | ✅ sin procesos de Java huérfanos |
+| Modo seguro | — | 👤 sin probar |
+
+Repetir la prueba de versiones (abre Minecraft de verdad), desde `tauri/src-tauri`:
+`MD_PRUEBA_ROOT=<carpeta> MD_PRUEBA_LOADER=none|fabric|quilt|forge|neoforge MD_PRUEBA_MC=<versión>` y
+`cargo test lanza_hasta_el_menu -- --ignored --nocapture`.
+
+### Cuentas
+
+- Inicio de sesión con Microsoft y refresco con token vigente y caducado: ✅ (probados por el usuario y en esta sesión).
+- La interfaz no recibe tokens: al leer `accounts` solo ve perfil, nombre, uuid y tipo; el archivo en disco los conserva.
+- La cuenta solo se borra si Microsoft rechaza la sesión. **Sin probar en vivo:** el caso de fallo de red durante el
+  refresco (no se pudo provocar); está cubierto por la lógica y por pruebas unitarias de la forma de los errores.
+
+### Pantallas
+
+Las doce vistas se volvieron a capturar y comparar con las de Electron: 0 % de diferencia visible salvo los mismos
+datos de antes (uuid, RAM, ruta) y Almacenamiento, que ahora muestra tamaños reales en lugar de "Error".
+
+## Mediciones (Fase 4)
+
+Mismo equipo, mismos datos de prueba, tres rondas alternadas. Electron en modo desarrollo desde el código fuente;
+Tauri con la build de depuración empaquetada (la de producción leería los datos reales del jugador).
+
+| | Electron | Tauri |
+|---|---|---|
+| Instalador de Windows x64 | 109,1 MB | **4,1 MB** |
+| Ejecutable | 204 MB | **9,2 MB** |
+| Instalación en disco | 403 MB | unos 10 MB (usa el WebView2 de Windows) |
+| Arranque hasta pantalla útil | 3,6–3,9 s (21 s la primera vez, en frío) | 3,1–3,8 s |
+| Memoria privada en reposo | 301–337 MB | 286–300 MB |
+
+El tamaño baja unas 26 veces. El arranque y la memoria quedan prácticamente iguales, como preveía el plan: la interfaz
+sigue corriendo sobre Chromium (WebView2) y el tiempo de arranque lo domina la respuesta del backend.
+
+## Revisión de seguridad (Fase 4)
+
+| Punto | Estado |
+|---|---|
+| Sin Node en la interfaz (`nodeIntegration`) | ✅ era el problema central; ya no existe |
+| Permisos mínimos por ventana | ✅ solo comandos propios, escucha de eventos y arrastre; la ventana de Microsoft no tiene ninguno |
+| CSP | ✅ sin scripts en línea ni `eval`, sin conexiones a otros servidores. Deuda: `style-src 'unsafe-inline'` e `img-src https:` |
+| Comandos sin rutas arbitrarias | ✅ los archivos se identifican por nombre de instancia validado |
+| URLs que llegan de la UI | ✅ `shell_open_external` y `skins_fetch_texture` solo aceptan http(s); la segunda rechaza la red local y exige PNG |
+| Manifiesto del modpack | ✅ rutas fuera de la instancia detienen el lanzamiento; manifiesto vacío no borra nada |
+| Tokens fuera del alcance de la UI | ✅ |
+| Ruta de Java configurable | ✅ debe ser absoluta y llamarse `java` o `javaw` |
+| Base de datos | ✅ mismo cifrado que Electron; un archivo ilegible nunca se trata como vacío |
+| Navegación y ventanas nuevas | ✅ bloqueadas fuera de la propia app |
+| Herramientas de desarrollo | ✅ solo en builds de depuración |
+
+Límites conocidos, aceptados por ahora:
+- La clave de cifrado (`key.txt`) vive junto al archivo cifrado, igual que en Electron: protege de una lectura casual,
+  no de alguien con acceso a la carpeta. Mover los tokens al almacén de credenciales de Windows rompería la vuelta a
+  la versión Electron; se deja para después de publicar.
+- `skins_fetch_texture` valida el nombre del host, no la dirección a la que resuelve.
+- El instalador no está firmado: Windows SmartScreen avisará al instalarlo.

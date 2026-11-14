@@ -95,18 +95,24 @@ y queda fija en Rust; la UI no la elige.
 
 ## 5. Cuentas — `api.auth`
 
-Reemplaza `Microsoft`, `Mojang` y `AZauth` de `minecraft-java-core`. En esta etapa se conserva la
-forma actual (la UI recibe el objeto de cuenta y lo guarda con `api.db`). En la Fase 3 los tokens
-pasan a guardarse fuera del alcance de la UI.
+Reemplaza `Microsoft`, `Mojang` y `AZauth` de `minecraft-java-core`. La UI recibe el objeto de cuenta y lo guarda con `api.db`,
+como antes, pero **sin tokens**: `access_token`, `refresh_token` y `client_token` nunca llegan a la UI. Rust los retiene al
+iniciar sesión o refrescar, los añade al guardar la cuenta y los lee él mismo para lanzar el juego. Lo que la UI escriba en
+esos campos se ignora. En disco la cuenta conserva la misma forma que en la versión Electron.
+
+`microsoftRefresh` devuelve la cuenta o `{ error, errorType }`. Solo `errorType: 'oauth2'` significa que Microsoft rechazó la
+sesión (la UI borra la cuenta); con `network` u otro valor la cuenta se conserva.
+
+AZauth y las cuentas Mojang en línea quedan fuera por decisión del proyecto (2026-11-13): sus comandos responden `NOT_IMPLEMENTED`.
 
 | Función | Comando Rust | Reemplaza | Estado |
 |---|---|---|---|
-| `microsoftLogin()` → cuenta o `'cancel'` | `auth_microsoft_login` | `Microsoft-window` (`new Microsoft(client_id).getAuth()`). El `client_id` lo toma Rust de `/config` | ✅ (falta probar con una cuenta real) |
-| `microsoftRefresh(account)` | `auth_microsoft_refresh` | `new Microsoft(client_id).refresh(account)` | ✅ (falta probar con una cuenta real) |
+| `microsoftLogin()` → cuenta o `'cancel'` | `auth_microsoft_login` | `Microsoft-window` (`new Microsoft(client_id).getAuth()`). El `client_id` lo toma Rust de `/config` | ✅ |
+| `microsoftRefresh(account)` | `auth_microsoft_refresh` | `new Microsoft(client_id).refresh(account)` | ✅ |
 | `offlineLogin(name)` | `auth_offline_login` | `Mojang.login(name)` sin contraseña: cuenta local con identificador aleatorio, sin red | ✅ |
-| `mojangRefresh(account)` | `auth_mojang_refresh` | `Mojang.refresh(account)` | ⏳ Fase 3 |
-| `azauthLogin(email, password, a2f?)` | `auth_azauth_login` | `new AZauth(url).login(...)` | ⏳ Fase 3 |
-| `azauthVerify(account)` | `auth_azauth_verify` | `new AZauth(url).verify(account)` | ⏳ Fase 3 |
+| `mojangRefresh(account)` | `auth_mojang_refresh` | `Mojang.refresh(account)` | ⏳ fuera de alcance |
+| `azauthLogin(email, password, a2f?)` | `auth_azauth_login` | `new AZauth(url).login(...)` | ⏳ fuera de alcance |
+| `azauthVerify(account)` | `auth_azauth_verify` | `new AZauth(url).verify(account)` | ⏳ fuera de alcance |
 
 ## 6. Juego — `api.game`
 
@@ -146,9 +152,9 @@ Reemplaza los usos de `fs`/`path` sobre `%APPDATA%\.MetalDaze\instances\<nombre>
 | `api.server.status(ip, port)` → `{ error?, ms, playersConnect }` | `server_status` | `new Status(ip, port).getStatus()`. Hoy es código muerto: `setStatus` sale sin hacer nada porque los elementos de estado del servidor ya no están en el HTML | ⏳ sin prioridad |
 | `api.skins.fetchTexture(url)` → `data:image/png;base64,…` | `skins_fetch_texture` | `nodeFetch(url)` + `buffer.toString('base64')` (`skin2D.js`) | ✅ |
 | `api.discord.init()` / `destroy()` | `discord_init` / `discord_destroy` | `discord-rpc-init` / `-destroy` | ✅ |
-| `api.updater.check()` | `updater_check` | `update-app` (`autoUpdater.checkForUpdates()`) | ⏳ Fase 2 |
-| `api.updater.start()` | `updater_start` | `start-update` | ⏳ Fase 2 |
-| `api.updater.on(evento, cb)` → `unlisten` | eventos `updater://<evento>` | mismos nombres que en Electron: `updateAvailable`, `update-not-available`, `download-progress` (`{ transferred, total }`), `error` | ⏳ Fase 2 |
+| `api.updater.check()` | `updater_check` | `update-app` (`autoUpdater.checkForUpdates()`) | ⏳ Fase 4 |
+| `api.updater.start()` | `updater_start` | `start-update` | ⏳ Fase 4 |
+| `api.updater.on(evento, cb)` → `unlisten` | eventos `updater://<evento>` | mismos nombres que en Electron: `updateAvailable`, `update-not-available`, `download-progress` (`{ transferred, total }`), `error` | ⏳ Fase 4 |
 | `api.updater.latestRelease()` → `{ tag_name, html_url, assets }` | `updater_latest_release` | `nodeFetch('https://api.github.com/repos/GhanxocS/MetalDaze-Launcher/releases/latest')` (`home.js`) y la búsqueda de instalador para macOS/Linux (`index.js`) | ✅ |
 
 ## 9. Inventario: módulos de Node por archivo → función del contrato
