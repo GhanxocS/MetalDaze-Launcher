@@ -307,7 +307,7 @@ async function addAccount(data) {
     div.classList.add("account");
     div.id = data.ID;
     div.innerHTML = `
-        <div class="profile-image" ${skin ? 'style="background-image: url(' + skin + ');"' : ''}></div>
+        <div class="profile-image"></div>
         <div class="profile-infos">
             <div class="profile-pseudo">${escapeHtml(data.name)}</div>
             <div class="profile-uuid">${escapeHtml(data.uuid)}</div>
@@ -316,6 +316,8 @@ async function addAccount(data) {
             <div class="icon-account-delete delete-profile-icon"></div>
         </div>
     `
+    // Por elemento.style y no style="": la CSP no permite estilos en línea.
+    if (skin) div.querySelector('.profile-image').style.backgroundImage = `url(${skin})`;
     let accountsList = document.querySelector('.accounts-list');
     if (!accountsList) return;
     let el = accountsList.appendChild(div);

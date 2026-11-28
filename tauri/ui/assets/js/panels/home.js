@@ -563,10 +563,17 @@ class Home {
 
             tagsEl.innerHTML = tags.map(function(t) {
                 return '<span class="hero-tag">' + escapeHtml(t.text) + '</span>'
-            }).join('') + customTags.map(function(tag) {
-                const style = 'background:' + escapeHtml(tag.color) + ';color:' + escapeHtml(contrastTextColor(tag.color))
-                return '<span class="hero-tag hero-tag-custom" style="' + style + '">' + escapeHtml(tag.name) + '</span>'
             }).join('')
+            // Colores por elemento.style (CSSOM), no con style="" en el HTML:
+            // la CSP no permite estilos en línea.
+            for (const tag of customTags) {
+                const span = document.createElement('span')
+                span.className = 'hero-tag hero-tag-custom'
+                span.textContent = tag.name
+                span.style.background = tag.color
+                span.style.color = contrastTextColor(tag.color)
+                tagsEl.appendChild(span)
+            }
         }
 
         // Actualización del modpack: no hay forma de que minecraft-java-core

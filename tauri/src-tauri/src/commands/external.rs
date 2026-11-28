@@ -1,8 +1,6 @@
 //! Enlaces externos, diálogo de Java y texturas de skins
 //! (docs/api-contract.md, sección 8).
 
-use std::net::IpAddr;
-
 use base64::Engine;
 use tauri::{State, Url};
 
@@ -43,19 +41,17 @@ pub async fn dialog_pick_java() -> ApiResult<Option<String>> {
     Ok(dialog.pick_file().await.map(|file| file.path().to_string_lossy().into_owned()))
 }
 
+/// Único servidor de texturas: las skins y capas de las cuentas vienen de
+/// Mojang (`http(s)://textures.minecraft.net/texture/<hash>`).
+const TEXTURE_HOST: &str = "textures.minecraft.net";
+
 /// La textura la pide Rust, así que no debe poder usarse para alcanzar
-/// servicios del propio equipo o de la red local.
-fn is_public_host(url: &Url) -> bool {
-    let Some(host) = url.host_str() else { return false };
-    let host = host.trim_start_matches('[').trim_end_matches(']');
-    if host.eq_ignore_ascii_case("localhost") || host.to_ascii_lowercase().ends_with(".localhost") {
-        return false;
-    }
-    match host.parse::<IpAddr>() {
-        Ok(IpAddr::V4(ip)) => !(ip.is_loopback() || ip.is_private() || ip.is_link_local() || ip.is_unspecified() || ip.is_broadcast()),
-        Ok(IpAddr::V6(ip)) => !(ip.is_loopback() || ip.is_unspecified() || (ip.segments()[0] & 0xfe00) == 0xfc00 || (ip.segments()[0] & 0xffc0) == 0xfe80),
-        Err(_) => true,
-    }
+/// servicios del propio equipo o de la red local. Antes se rechazaban las IP
+/// locales escritas en la dirección, pero un nombre de dominio podía resolver
+/// a una IP local; con una lista cerrada de un solo servidor ya no importa a
+/// qué resuelva.
+fn is_texture_host(url: &Url) -> bool {
+    url.host_str().is_some_and(|host| host.eq_ignore_ascii_case(TEXTURE_HOST)) && url.port().is_none()
 }
 
 /// Descarga la textura de una skin y la devuelve como
@@ -64,7 +60,7 @@ fn is_public_host(url: &Url) -> bool {
 #[tauri::command]
 pub async fn skins_fetch_texture(backend: State<'_, Backend>, url: String) -> ApiResult<String> {
     let url = parse_web_url(&url)?;
-    if !is_public_host(&url) {
+    if !is_texture_host(&url) {
         return Err(ApiError::invalid_argument("dirección de textura no permitida"));
     }
     let response = backend.client().get(url).send().await.map_err(|err| ApiError::network(err.to_string()))?;
@@ -80,7 +76,7 @@ pub async fn skins_fetch_texture(backend: State<'_, Backend>, url: String) -> Ap
 
 #[cfg(test)]
 mod tests {
-    use super::{is_public_host, parse_web_url};
+    use super::{is_texture_host, parse_web_url};
 
     #[test]
     fn solo_http_y_https() {
@@ -93,10 +89,15 @@ mod tests {
 
     #[test]
     fn texturas_no_alcanzan_la_red_local() {
-        let public = |raw: &str| is_public_host(&parse_web_url(raw).unwrap());
-        assert!(public("http://textures.minecraft.net/texture/x"));
-        for raw in ["http://localhost/x", "http://127.0.0.1:8080/x", "http://192.168.1.1/", "http://10.0.0.5/", "http://169.254.169.254/", "http://[::1]/", "http://app.localhost/"] {
-            assert!(!public(raw), "{raw}");
+        let allowed = |raw: &str| is_texture_host(&parse_web_url(raw).unwrap());
+        assert!(allowed("http://textures.minecraft.net/texture/x"));
+        assert!(allowed("https://TEXTURES.minecraft.net/texture/x"));
+        for raw in [
+            "http://localhost/x", "http://127.0.0.1:8080/x", "http://192.168.1.1/", "http://10.0.0.5/", "http://169.254.169.254/", "http://[::1]/", "http://app.localhost/",
+            // Nombres que podrían resolver a la red local, parecidos y con puerto.
+            "http://intranet.example/x", "http://textures.minecraft.net.evil.example/x", "http://textures.minecraft.net:8080/x",
+        ] {
+            assert!(!allowed(raw), "{raw}");
         }
     }
 }

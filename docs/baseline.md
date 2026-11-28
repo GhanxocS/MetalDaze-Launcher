@@ -185,7 +185,7 @@ sigue corriendo sobre Chromium (WebView2) y el tiempo de arranque lo domina la r
 |---|---|
 | Sin Node en la interfaz (`nodeIntegration`) | ✅ era el problema central; ya no existe |
 | Permisos mínimos por ventana | ✅ solo comandos propios, escucha de eventos y arrastre; la ventana de Microsoft no tiene ninguno |
-| CSP | ✅ sin scripts en línea ni `eval`, sin conexiones a otros servidores. Deuda: `style-src 'unsafe-inline'` e `img-src https:` |
+| CSP | ✅ sin scripts ni estilos en línea, sin `eval`, sin conexiones a otros servidores (2026-11-28: quitado `style-src 'unsafe-inline'`; los 12 `style=""` pasaron a CSS o a `elemento.style`; capturas iguales y sin violaciones). Deuda: `img-src https:` |
 | Comandos sin rutas arbitrarias | ✅ los archivos se identifican por nombre de instancia validado |
 | URLs que llegan de la UI | ✅ `shell_open_external` y `skins_fetch_texture` solo aceptan http(s); la segunda rechaza la red local y exige PNG |
 | Manifiesto del modpack | ✅ rutas fuera de la instancia detienen el lanzamiento; manifiesto vacío no borra nada |
@@ -199,5 +199,6 @@ Límites conocidos, aceptados por ahora:
 - La clave de cifrado (`key.txt`) vive junto al archivo cifrado, igual que en Electron: protege de una lectura casual,
   no de alguien con acceso a la carpeta. Mover los tokens al almacén de credenciales de Windows rompería la vuelta a
   la versión Electron; se deja para después de publicar.
-- `skins_fetch_texture` valida el nombre del host, no la dirección a la que resuelve.
+- ~~`skins_fetch_texture` valida el nombre del host, no la dirección a la que resuelve.~~ Resuelto (2026-11-28): solo acepta `textures.minecraft.net`.
+- Descargas del modpack (2026-11-28): hasta 6 intentos por archivo con esperas de 1 a 30 s, respetando `Retry-After`, ante cortes de red, 429 y 5xx (r2.dev limita el tráfico). Un 404 no se reintenta.
 - El instalador no está firmado: Windows SmartScreen avisará al instalarlo.
