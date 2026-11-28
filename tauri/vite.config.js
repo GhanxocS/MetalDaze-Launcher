@@ -6,12 +6,15 @@ import { fileURLToPath } from 'node:url'
 const here = dirname(fileURLToPath(import.meta.url))
 
 // Mientras convivan Electron y Tauri, el package.json de la raíz sigue siendo la
-// única fuente de nombre, versión, URL del backend y repositorio. Solo se pasan
-// a la UI los campos que usa (ver docs/api-contract.md, api.pkg).
+// fuente de nombre, URL del backend y repositorio. La versión sale de
+// tauri.conf.json: la de la raíz es la de Electron (versión puente 2.x) y la UI
+// la compara con la última versión de GitHub. Solo se pasan a la UI los campos
+// que usa (ver docs/api-contract.md, api.pkg).
 const rootPkg = JSON.parse(readFileSync(resolve(here, '../package.json'), 'utf8'))
+const tauriConf = JSON.parse(readFileSync(resolve(here, 'src-tauri/tauri.conf.json'), 'utf8'))
 const pkg = {
     name: rootPkg.name,
-    version: rootPkg.version,
+    version: tauriConf.version,
     url: rootPkg.url,
     repository: rootPkg.repository,
 }
