@@ -14,9 +14,14 @@
    Si algo falla, sigue funcionando como Electron. Si el jugador cancela el
    instalador, espera 10 minutos antes de volver a intentarlo.
 3. El instalador de Tauri, al terminar, **desinstala el launcher Electron**
-   (`tauri/src-tauri/windows/hooks.nsh`) y abre el launcher nuevo. Los datos del
-   jugador (`%APPDATA%\MetalDaze-Launcher`, cuentas cifradas incluidas) y las
-   instancias (`%APPDATA%\.MetalDaze`) no se tocan: Tauri los lee tal cual.
+   (`tauri/src-tauri/windows/hooks.nsh`), borra sus restos y abre el launcher
+   nuevo. Restos que borra: caché de `electron-updater`
+   (`%LOCALAPPDATA%\metaldaze-launcher-updater`, ~220 MB), cachés de Chromium de
+   `%APPDATA%\MetalDaze-Launcher`, el instalador que bajó el puente
+   (`%TEMP%\metaldaze-puente`) y `loader/` y `runtime/` de `%APPDATA%\.MetalDaze`.
+   **Nunca** borra `launcher-data.json`, `key.txt` (cuentas cifradas) ni las
+   instancias: Tauri los lee tal cual. Si no hay launcher Electron, no hace
+   nada. Prueba con datos falsos: `powershell -File tools/puente/prueba-gancho.ps1`.
 
 `electron-updater` busca `latest.yml` y sus instaladores **dentro de la última
 versión** de GitHub (no acepta direcciones a otra versión). Por eso:
