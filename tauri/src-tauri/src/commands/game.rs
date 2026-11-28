@@ -410,7 +410,79 @@ impl fabric::Handler for Reporter {
 
 // ── Pasos ────────────────────────────────────────────────────────────────
 
-/// Descarga un archivo a un temporal y lo renombra al terminar.
+/// Intentos por archivo y espera máxima entre ellos. El modpack se sirve en
+/// parte desde r2.dev, que limita el tráfico y responde 429 cuando hay mucha
+/// gente descargando a la vez: en ese caso hay que esperar y reintentar, no
+/// fallar a la primera.
+const DOWNLOAD_ATTEMPTS: u32 = 6;
+const MAX_RETRY_WAIT: Duration = Duration::from_secs(30);
+
+/// Fallo de un intento de descarga.
+struct AttemptError {
+    message: String,
+    /// Si tiene sentido reintentar (corte de red, 429, 5xx; no un 404).
+    retry: bool,
+    /// Espera pedida por el servidor (cabecera Retry-After).
+    retry_after: Option<Duration>,
+}
+
+impl AttemptError {
+    fn network(message: impl ToString) -> Self {
+        Self { message: message.to_string(), retry: true, retry_after: None }
+    }
+    fn fatal(message: impl ToString) -> Self {
+        Self { message: message.to_string(), retry: false, retry_after: None }
+    }
+}
+
+/// Espera antes del intento `attempt` (1, 2, 4, 8... segundos, con un poco de
+/// azar para que no reintenten todos los jugadores a la vez).
+pub(crate) fn retry_wait(attempt: u32, retry_after: Option<Duration>) -> Duration {
+    let base = Duration::from_secs(1u64 << attempt.saturating_sub(1).min(5));
+    let jitter = Duration::from_millis(u64::from(uuid::Uuid::new_v4().as_bytes()[0]) * 2);
+    retry_after.unwrap_or(base + jitter).min(MAX_RETRY_WAIT)
+}
+
+/// Un intento: descarga a un temporal y lo renombra al terminar. Si falla,
+/// descuenta del progreso lo que alcanzó a bajar, para no contarlo dos veces.
+async fn download_attempt(client: &reqwest::Client, file: &ManifestFile, destination: &Path, temp: &Path, downloaded: &AtomicU64, cancel: &AtomicBool) -> Result<(), AttemptError> {
+    let mut written = 0u64;
+    let result = async {
+        let mut response = client.get(file.url.clone()).send().await.map_err(AttemptError::network)?;
+        let status = response.status();
+        if !status.is_success() {
+            let retry = status.as_u16() == 429 || status.is_server_error() || status.as_u16() == 408;
+            let retry_after = response
+                .headers()
+                .get(reqwest::header::RETRY_AFTER)
+                .and_then(|value| value.to_str().ok())
+                .and_then(|value| value.trim().parse::<u64>().ok())
+                .map(Duration::from_secs);
+            return Err(AttemptError { message: format!("el servidor respondió {}", status.as_u16()), retry, retry_after });
+        }
+        let mut out = std::fs::File::create(temp).map_err(AttemptError::fatal)?;
+        while let Some(chunk) = response.chunk().await.map_err(AttemptError::network)? {
+            if cancel.load(Ordering::Relaxed) {
+                return Err(AttemptError::fatal(CANCELLED));
+            }
+            out.write_all(&chunk).map_err(AttemptError::fatal)?;
+            written += chunk.len() as u64;
+            downloaded.fetch_add(chunk.len() as u64, Ordering::Relaxed);
+        }
+        out.flush().map_err(AttemptError::fatal)?;
+        drop(out);
+        std::fs::rename(temp, destination).map_err(AttemptError::fatal)
+    }
+    .await;
+    if result.is_err() {
+        downloaded.fetch_sub(written, Ordering::Relaxed);
+        let _ = std::fs::remove_file(temp);
+    }
+    result
+}
+
+/// Descarga un archivo, reintentando los fallos pasajeros con esperas
+/// crecientes. La cancelación corta también las esperas.
 async fn download_file(client: &reqwest::Client, file: &ManifestFile, destination: &Path, downloaded: &AtomicU64, cancel: &AtomicBool) -> Result<(), String> {
     if let Some(dir) = destination.parent() {
         std::fs::create_dir_all(dir).map_err(|err| format!("{}: {err}", dir.display()))?;
@@ -419,31 +491,23 @@ async fn download_file(client: &reqwest::Client, file: &ManifestFile, destinatio
     temp_name.push(".descarga");
     let temp = destination.with_file_name(temp_name);
 
-    let attempt = async {
-        let mut response = client.get(file.url.clone()).send().await.map_err(|err| err.to_string())?;
-        if !response.status().is_success() {
-            return Err(format!("el servidor respondió {}", response.status().as_u16()));
-        }
-        let mut out = std::fs::File::create(&temp).map_err(|err| err.to_string())?;
-        let mut written = 0u64;
-        while let Some(chunk) = response.chunk().await.map_err(|err| err.to_string())? {
-            if cancel.load(Ordering::Relaxed) {
-                return Err(CANCELLED.to_owned());
+    let mut attempt = 1;
+    loop {
+        match download_attempt(client, file, destination, &temp, downloaded, cancel).await {
+            Ok(()) => return Ok(()),
+            Err(err) if err.message == CANCELLED || cancel.load(Ordering::Relaxed) => return Err(CANCELLED.to_owned()),
+            Err(err) if !err.retry || attempt >= DOWNLOAD_ATTEMPTS => return Err(format!("{}: {}", file.path, err.message)),
+            Err(err) => {
+                let wait = retry_wait(attempt, err.retry_after);
+                let until = Instant::now() + wait;
+                while Instant::now() < until {
+                    if cancel.load(Ordering::Relaxed) {
+                        return Err(CANCELLED.to_owned());
+                    }
+                    tokio::time::sleep(Duration::from_millis(200)).await;
+                }
+                attempt += 1;
             }
-            out.write_all(&chunk).map_err(|err| err.to_string())?;
-            written += chunk.len() as u64;
-            downloaded.fetch_add(chunk.len() as u64, Ordering::Relaxed);
-        }
-        out.flush().map_err(|err| err.to_string())?;
-        drop(out);
-        std::fs::rename(&temp, destination).map_err(|err| err.to_string())?;
-        Ok(written)
-    };
-    match attempt.await {
-        Ok(_) => Ok(()),
-        Err(err) => {
-            let _ = std::fs::remove_file(&temp);
-            Err(if err == CANCELLED { err } else { format!("{}: {err}", file.path) })
         }
     }
 }
@@ -464,11 +528,8 @@ async fn download_missing(client: reqwest::Client, instance_dir: PathBuf, files:
             if cancel.load(Ordering::Relaxed) {
                 return Err(CANCELLED.to_owned());
             }
-            // Un reintento: los cortes puntuales de red son habituales en descargas largas.
-            match download_file(&client, &file, &destination, &downloaded, &cancel).await {
-                Err(err) if err != CANCELLED && !cancel.load(Ordering::Relaxed) => download_file(&client, &file, &destination, &downloaded, &cancel).await,
-                other => other,
-            }
+            // download_file ya reintenta los fallos pasajeros (red, 429, 5xx).
+            download_file(&client, &file, &destination, &downloaded, &cancel).await
         });
     }
 
@@ -512,12 +573,27 @@ fn sync_modpack(plan: &LaunchPlan, state: &GameState, reporter: &mut Reporter) -
     std::fs::create_dir_all(&plan.instance_dir).map_err(|err| format!("No se pudo crear la carpeta de la instancia: {err}"))?;
     let Some(url) = plan.manifest_url.clone() else { return Ok(()) };
 
+    // El manifiesto también viene de r2.dev: mismos reintentos que los archivos.
     let manifest: Value = tauri::async_runtime::block_on(async {
-        let response = client.get(url).send().await.map_err(|err| err.to_string())?;
-        if !response.status().is_success() {
-            return Err(format!("el servidor respondió {}", response.status().as_u16()));
+        let mut attempt = 1;
+        loop {
+            let (message, retry) = match client.get(url.clone()).send().await {
+                Ok(response) if response.status().is_success() => match response.json().await {
+                    Ok(value) => return Ok(value),
+                    Err(err) => (err.to_string(), true),
+                },
+                Ok(response) => {
+                    let status = response.status();
+                    (format!("el servidor respondió {}", status.as_u16()), status.as_u16() == 429 || status.is_server_error())
+                }
+                Err(err) => (err.to_string(), true),
+            };
+            if !retry || attempt >= DOWNLOAD_ATTEMPTS || state.cancelled() {
+                return Err(message);
+            }
+            tokio::time::sleep(retry_wait(attempt, None)).await;
+            attempt += 1;
         }
-        response.json().await.map_err(|err| err.to_string())
     })
     .map_err(|err| format!("No se pudo leer el manifiesto del modpack ({err})"))?;
     let files = modpack::parse_manifest(&manifest).map_err(|err| err.to_string())?;
@@ -738,6 +814,80 @@ pub async fn game_kill(game: State<'_, GameState>) -> ApiResult<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn esperas_entre_reintentos() {
+        // 1, 2, 4, 8, 16 s (+ hasta 0,5 s de azar) y nunca más de 30 s.
+        for (attempt, base) in [(1, 1), (2, 2), (3, 4), (4, 8), (5, 16)] {
+            let wait = retry_wait(attempt, None);
+            assert!(wait >= Duration::from_secs(base) && wait <= Duration::from_secs(base) + Duration::from_millis(510), "intento {attempt}: {wait:?}");
+        }
+        assert_eq!(retry_wait(9, None), MAX_RETRY_WAIT);
+        // Retry-After del servidor manda, con el mismo tope.
+        assert_eq!(retry_wait(1, Some(Duration::from_secs(7))), Duration::from_secs(7));
+        assert_eq!(retry_wait(1, Some(Duration::from_secs(600))), MAX_RETRY_WAIT);
+    }
+
+    /// Servidor local que responde, en orden, las respuestas dadas (una por
+    /// conexión). Devuelve la URL y un contador de peticiones recibidas.
+    fn servidor(respuestas: Vec<String>) -> (reqwest::Url, Arc<std::sync::atomic::AtomicUsize>) {
+        use std::io::Read;
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = reqwest::Url::parse(&format!("http://{}/mods/a.jar", listener.local_addr().unwrap())).unwrap();
+        let contador = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let c = contador.clone();
+        std::thread::spawn(move || {
+            for respuesta in respuestas {
+                let (mut conn, _) = listener.accept().unwrap();
+                let mut buf = [0u8; 2048];
+                let _ = conn.read(&mut buf);
+                c.fetch_add(1, Ordering::SeqCst);
+                let _ = conn.write_all(respuesta.as_bytes());
+            }
+        });
+        (url, contador)
+    }
+
+    fn respuesta(estado: &str, extra: &str, cuerpo: &str) -> String {
+        format!("HTTP/1.1 {estado}\r\nContent-Length: {}\r\nConnection: close\r\n{extra}\r\n{cuerpo}", cuerpo.len())
+    }
+
+    fn bajar(url: reqwest::Url) -> (Result<(), String>, u64, PathBuf) {
+        let dir = std::env::temp_dir().join(format!("md-descarga-{}", uuid::Uuid::new_v4()));
+        let file = ManifestFile { path: "mods/a.jar".into(), sha1: None, size: 5, url };
+        let destino = dir.join(&file.path);
+        let bajado = AtomicU64::new(0);
+        let cancel = AtomicBool::new(false);
+        let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+        let resultado = rt.block_on(download_file(&reqwest::Client::new(), &file, &destino, &bajado, &cancel));
+        (resultado, bajado.load(Ordering::SeqCst), destino)
+    }
+
+    #[test]
+    fn reintenta_tras_429_y_error_del_servidor() {
+        let (url, peticiones) = servidor(vec![
+            respuesta("429 Too Many Requests", "Retry-After: 0\r\n", ""),
+            respuesta("503 Service Unavailable", "Retry-After: 0\r\n", ""),
+            respuesta("200 OK", "", "hola!"),
+        ]);
+        let (resultado, bajado, destino) = bajar(url);
+        assert_eq!(resultado, Ok(()));
+        assert_eq!(peticiones.load(Ordering::SeqCst), 3);
+        assert_eq!(std::fs::read_to_string(&destino).unwrap(), "hola!");
+        assert_eq!(bajado, 5, "el progreso no cuenta dos veces");
+        let _ = std::fs::remove_dir_all(destino.parent().unwrap().parent().unwrap());
+    }
+
+    #[test]
+    fn un_404_no_se_reintenta() {
+        let (url, peticiones) = servidor(vec![respuesta("404 Not Found", "", ""), respuesta("200 OK", "", "hola!")]);
+        let (resultado, bajado, destino) = bajar(url);
+        assert!(resultado.unwrap_err().contains("404"));
+        assert_eq!(peticiones.load(Ordering::SeqCst), 1);
+        assert_eq!(bajado, 0);
+        assert!(!destino.exists());
+        let _ = std::fs::remove_dir_all(destino.parent().unwrap().parent().unwrap());
+    }
 
     fn request(instance: &str) -> LaunchRequest {
         LaunchRequest { instance: instance.into(), skip_verify: false, verify_only: false }
