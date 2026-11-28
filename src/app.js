@@ -16,6 +16,7 @@ const path = require('path');
 const fs = require('fs');
 const Store = require('electron-store');
 
+const puente = require('./puente.js');
 const UpdateWindow = require("./assets/js/windows/updateWindow.js");
 const MainWindow = require("./assets/js/windows/mainWindow.js");
 
@@ -119,7 +120,39 @@ app.on('before-quit', () => {
 
 autoUpdater.autoDownload = false;
 
+// Versión puente (ver puente.js): si ya hay una versión Tauri publicada, la
+// actualización es pasar a ella. Usa los mismos eventos que electron-updater
+// ('updateAvailable', 'download-progress', 'error'), así que la ventana de
+// actualización no cambia. Si algo falla, se sigue con electron-updater.
+let puenteInfo = null;
+
+function enviarAVentanaActualizacion(canal, ...args) {
+    const updateWindow = UpdateWindow.getWindow();
+    if (updateWindow) updateWindow.webContents.send(canal, ...args);
+}
+
+async function comprobarPuente() {
+    try {
+        const info = await puente.comprobar();
+        if (!info) return false;
+        if (info.tipo === 'abrir') {
+            console.log('[Puente] El launcher nuevo ya está instalado, se abre:', info.exe);
+            puente.abrir(info.exe);
+            app.quit();
+            return true;
+        }
+        console.log('[Puente] Hay launcher nuevo para instalar:', info.version);
+        puenteInfo = info;
+        enviarAVentanaActualizacion('updateAvailable');
+        return true;
+    } catch (e) {
+        console.error('[Puente] No se pudo comprobar el launcher nuevo:', e);
+        return false;
+    }
+}
+
 ipcMain.handle('update-app', async () => {
+    if (await comprobarPuente()) return { puente: true };
     return await new Promise(async (resolve, reject) => {
         autoUpdater.checkForUpdates().then(res => {
             resolve(res);
@@ -133,12 +166,21 @@ ipcMain.handle('update-app', async () => {
 })
 
 autoUpdater.on('update-available', () => {
-    const updateWindow = UpdateWindow.getWindow();
-    if (updateWindow) updateWindow.webContents.send('updateAvailable');
+    enviarAVentanaActualizacion('updateAvailable');
 });
 
-ipcMain.on('start-update', () => {
-    autoUpdater.downloadUpdate();
+ipcMain.on('start-update', async () => {
+    if (!puenteInfo) return autoUpdater.downloadUpdate();
+    try {
+        const ruta = await puente.descargar(puenteInfo, (transferred, total) => {
+            enviarAVentanaActualizacion('download-progress', { transferred, total });
+        });
+        puente.instalar(puenteInfo, ruta);
+        app.quit();
+    } catch (e) {
+        console.error('[Puente] Falló la instalación del launcher nuevo:', e);
+        enviarAVentanaActualizacion('error', String(e && e.message || e));
+    }
 })
 
 autoUpdater.on('update-not-available', () => {

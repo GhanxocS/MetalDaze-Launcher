@@ -33,6 +33,9 @@
         "active": true,
         "createUpdaterArtifacts": true,
         "targets": ["nsis"],
+        "windows": {
+            "nsis": { "installerHooks": "./windows/hooks.nsh" }
+        },
         "icon": ["icons/icon.ico", "icons/icon.png"]
     }
 }
