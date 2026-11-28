@@ -1,21 +1,21 @@
 <div align="center">
 
-<img src="src/assets/images/icon/icon.png" alt="MetalDaze Launcher" width="100"/>
+<img src="tauri/ui/public/assets/images/icon/icon.png" alt="MetalDaze Launcher" width="100"/>
 
 # MetalDaze Launcher
 
 **Launcher oficial de MetalDaze Estudio para Minecraft Java Edition**
 
 [![Estado](https://img.shields.io/badge/estado-en%20desarrollo-yellow?style=flat-square)](https://github.com/GhanxocS/MetalDaze-Launcher/releases)
-[![Versión](https://img.shields.io/badge/versión-v0.2.0-blue?style=flat-square)](https://github.com/GhanxocS/MetalDaze-Launcher/releases/latest)
-[![Plataforma](https://img.shields.io/badge/plataforma-Windows-0078D6?style=flat-square&logo=windows)](https://github.com/GhanxocS/MetalDaze-Launcher/releases/latest)
-[![Electron](https://img.shields.io/badge/Electron-47848F?style=flat-square&logo=electron&logoColor=white)](https://www.electronjs.org/)
-[![Node.js](https://img.shields.io/badge/Node.js-339933?style=flat-square&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
+[![Versión](https://img.shields.io/github/v/release/GhanxocS/MetalDaze-Launcher?label=versión&style=flat-square)](https://github.com/GhanxocS/MetalDaze-Launcher/releases/latest)
+[![Plataforma](https://img.shields.io/badge/plataforma-Windows%2010%2F11-0078D6?style=flat-square&logo=windows)](https://github.com/GhanxocS/MetalDaze-Launcher/releases/latest)
+[![Tauri](https://img.shields.io/badge/Tauri-24C8D8?style=flat-square&logo=tauri&logoColor=white)](https://tauri.app/)
+[![Rust](https://img.shields.io/badge/Rust-000000?style=flat-square&logo=rust&logoColor=white)](https://www.rust-lang.org/)
 [![Licencia](https://img.shields.io/badge/licencia-Luuxis%20License%20v1.0-lightgrey?style=flat-square)](./LICENSE.md)
 
 <br/>
 
-[![Discord](https://img.shields.io/badge/Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/C8gumXFWMG)
+[![Discord](https://img.shields.io/badge/Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/TS8ukADASe)
 [![YouTube](https://img.shields.io/badge/YouTube-FF0000?style=for-the-badge&logo=youtube&logoColor=white)](https://www.youtube.com/@MetalDazeEstudio)
 
 </div>
@@ -34,36 +34,45 @@
 
 ## ¿Qué es MetalDaze Launcher?
 
-MetalDaze Launcher es el launcher oficial de **MetalDaze Estudio**, diseñado para ofrecer una experiencia de juego simple, rápida y centralizada para los servidores y proyectos de la comunidad. Desde el launcher podés iniciar sesión con tu cuenta de Microsoft, elegir tu instancia de juego, ver las últimas noticias del servidor y configurar todo sin tocar ningún archivo manualmente.
+MetalDaze Launcher es el launcher oficial de **MetalDaze Estudio**, pensado para que jugar a los servidores y modpacks de la comunidad sea simple: iniciás sesión con tu cuenta de Microsoft, elegís la instancia y el launcher se encarga del resto (Java, mods, configuración y actualizaciones).
 
-El launcher está construido sobre **Electron** y utiliza un backend propio para gestionar instancias, noticias y archivos del juego, todo servido desde infraestructura en la nube para garantizar descargas rápidas y confiables.
+Desde la **versión 3.0** el launcher está rehecho sobre **[Tauri](https://tauri.app/)** con un núcleo en **Rust**:
+
+- 🪶 **Mucho más liviano** — el instalador pasa de ~110 MB a **~4 MB**.
+- 🛡️ **Más seguro** — la interfaz no tiene acceso a tu sistema y las actualizaciones van firmadas: el launcher rechaza cualquier actualización que no venga de MetalDaze Estudio.
+- 🔄 **Sin perder nada** — si ya tenías el launcher, se actualiza solo y conserva tus cuentas, instancias, mundos y ajustes.
 
 ---
 
 ## Características
 
-- 🔐 **Login con Microsoft** — autenticación oficial con cuentas premium de Minecraft
-- 🎮 **Múltiples instancias** — cambiá entre distintas versiones o modpacks desde el mismo launcher sin configuración adicional
-- 📰 **Noticias del servidor** — mantenete al tanto de novedades y actualizaciones directamente desde el launcher
-- ⚙️ **Panel de configuración completo** — ajustá RAM, resolución, Java, opciones del juego y más sin complicaciones
-- 🎨 **Cambio de skins** — aplicá y gestioná tus skins de Minecraft directamente desde el launcher con historial local
-- 🎵 **Discord Rich Presence** — muestra tu actividad en Discord mientras usás el launcher
-- 🌑 **Diseño minimalista** — interfaz oscura limpia e inspirada en launchers modernos
-- ☁️ **Mods desde la nube** — los archivos se sirven desde Cloudflare R2 para descargas rápidas y confiables
+- 🔐 **Login con Microsoft** — autenticación oficial con cuentas premium de Minecraft; la sesión se mantiene entre reinicios
+- 🎮 **Instancias y modpacks** — Forge, NeoForge, Fabric, Quilt y vanilla, con varias instancias en el mismo launcher
+- 📦 **Sincronización inteligente** — descarga solo lo que falta, verifica cada archivo y limpia lo que sobra, sin tocar tus mundos ni tu configuración
+- ☕ **Java automático** — descarga y usa la versión de Java que necesita cada versión de Minecraft
+- 🧭 **Descubrir** — explorá e instalá las instancias disponibles
+- 📰 **Noticias** — las novedades del servidor directamente en el launcher
+- 🎨 **Skins y capas** — visor 3D, historial local de skins y cambio de capa
+- 🖼️ **Media** — galería con las capturas de pantalla de cada instancia
+- 🛠️ **Herramientas por instancia** — verificar archivos, iniciar en modo seguro (opciones del juego por defecto), lanzamiento rápido, ver los mods incluidos, abrir la carpeta y doctor de crashes
+- ⏹️ **Cancelar descargas** — en cualquier momento; lo ya descargado se aprovecha la próxima vez
+- ⏱️ **Tiempo jugado** por instancia
+- ⚙️ **Ajustes completos** — RAM, Java, resolución, video y audio, tema y color de acento, almacenamiento
+- 🌐 **Español e inglés**
+- 🎵 **Discord Rich Presence** — muestra tu actividad en Discord mientras jugás
+- ☁️ **Mods desde la nube** — los archivos se sirven desde el CDN de Modrinth y Cloudflare R2, con reintentos automáticos si la conexión falla
 
 ---
 
 ## Descarga
 
-> La versión más reciente es la **v0.2.0** — es importante mantener el launcher actualizado.
+> Descargá la **última versión** desde **[Releases](https://github.com/GhanxocS/MetalDaze-Launcher/releases/latest)**: el archivo `MetalDaze.Launcher_X.Y.Z_x64-setup.exe` (~4 MB).
 
-| Archivo | Arquitectura | Tamaño |
-|--------|-------------|--------|
-| [MetalDaze-Launcher-win-x64.exe](https://github.com/GhanxocS/MetalDaze-Launcher/releases/latest/download/MetalDaze-Launcher-win-x64.exe) | Windows 64-bit | ~104 MB |
-| [MetalDaze-Launcher-win-arm64.exe](https://github.com/GhanxocS/MetalDaze-Launcher/releases/latest/download/MetalDaze-Launcher-win-arm64.exe) | Windows ARM64 | ~106 MB |
-| [MetalDaze-Launcher-win.exe](https://github.com/GhanxocS/MetalDaze-Launcher/releases/latest/download/MetalDaze-Launcher-win.exe) | Windows (universal) | ~209 MB |
+- **Requisitos:** Windows 10 u 11 de 64 bits.
+- **¿Ya tenías el launcher?** No hace falta descargar nada: al abrirlo se actualiza solo a la versión nueva, conservando tus cuentas e instancias, y el launcher anterior se desinstala automáticamente.
+- **Aviso de Windows:** el instalador todavía no está firmado con un certificado, así que Windows puede mostrar *"Windows protegió tu PC"*. Pulsá **Más información → Ejecutar de todas formas**.
 
-También podés ver todas las versiones en la sección [Releases](https://github.com/GhanxocS/MetalDaze-Launcher/releases).
+Los archivos `MetalDaze-Launcher-win*.exe` y `latest.yml` de las releases son solo para que se actualicen los launchers antiguos (versión 2.x o anterior); no hace falta descargarlos.
 
 ---
 
@@ -71,35 +80,59 @@ También podés ver todas las versiones en la sección [Releases](https://github
 
 <div align="center">
 
-![Electron](https://img.shields.io/badge/Electron-47848F?style=for-the-badge&logo=electron&logoColor=white)
-![Node.js](https://img.shields.io/badge/Node.js-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)
+![Tauri](https://img.shields.io/badge/Tauri-24C8D8?style=for-the-badge&logo=tauri&logoColor=white)
+![Rust](https://img.shields.io/badge/Rust-000000?style=for-the-badge&logo=rust&logoColor=white)
 ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
 ![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white)
 ![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css3&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-646CFF?style=for-the-badge&logo=vite&logoColor=white)
 ![Express](https://img.shields.io/badge/Express-000000?style=for-the-badge&logo=express&logoColor=white)
 ![Cloudflare](https://img.shields.io/badge/Cloudflare%20R2-F38020?style=for-the-badge&logo=cloudflare&logoColor=white)
 
 </div>
 
-- **[Electron](https://www.electronjs.org/)** + Node.js — base del launcher de escritorio
-- **[Express](https://expressjs.com/)** — backend propio para servir configuración, noticias e instancias
-- **[minecraft-java-core](https://github.com/luuxis/minecraft-java-core)** — lanzamiento y gestión del juego
-- **[Cloudflare R2](https://www.cloudflare.com/developer-platform/r2/)** — almacenamiento y distribución de archivos e instancias
-- **[discord-rpc](https://www.npmjs.com/package/discord-rpc)** — integración con Discord Rich Presence
+- **[Tauri v2](https://tauri.app/)** + **Rust** — base del launcher de escritorio (interfaz en WebView2)
+- **[portablemc](https://github.com/mindstorm38/portablemc)** — instalación y lanzamiento de Minecraft y de los loaders
+- **[skinview3d](https://github.com/bs-community/skinview3d)** — visor 3D de skins
+- **[Express](https://expressjs.com/)** — backend propio para la configuración, las noticias y las instancias
+- **[Cloudflare R2](https://www.cloudflare.com/developer-platform/r2/)** — almacenamiento y distribución de los archivos de las instancias
+
+---
+
+## Para desarrolladores
+
+| Carpeta | Contenido |
+|---|---|
+| [`tauri/`](./tauri) | El launcher actual: interfaz en `tauri/ui`, núcleo en Rust en `tauri/src-tauri` |
+| [`src/`](./src) | El launcher Electron anterior, ahora versión puente 2.9.0 que lleva a los jugadores al launcher nuevo |
+| [`docs/`](./docs) | Contrato entre la interfaz y Rust, pruebas de referencia y guía de publicación |
+| [`tools/`](./tools) | Scripts de publicación y de pruebas |
+
+Requisitos: [Rust](https://rustup.rs/) (toolchain MSVC), [Node.js](https://nodejs.org/) y WebView2 (incluido en Windows 11).
+
+```bash
+cd tauri
+npm install
+npx tauri dev
+```
+
+En desarrollo el launcher usa la carpeta `tauri/data` en lugar de tus datos reales. Para publicar una versión, ver [`docs/publicar.md`](./docs/publicar.md).
 
 ---
 
 ## Créditos
 
-Este proyecto está basado en **[Selvana Launcher](https://github.com/luuxis/Selvania-Launcher)** de **[Luuxis](https://github.com/luuxis)**.
+Este proyecto nació a partir de **[Selvania Launcher](https://github.com/luuxis/Selvania-Launcher)** de **[Luuxis](https://github.com/luuxis)**.
 
-Gracias a Luuxis por construir una base sólida, bien estructurada y de código abierto que hizo posible este proyecto. Su trabajo en Selvana Launcher y en `minecraft-java-core` es la columna vertebral sobre la que se desarrolló MetalDaze Launcher.
+Gracias a Luuxis por construir una base sólida, bien estructurada y de código abierto que hizo posible este proyecto, y por **[minecraft-java-core](https://github.com/luuxis/minecraft-java-core)**, que usaron las versiones anteriores del launcher.
 
 | | |
 |---|---|
-| 📦 Repositorio original | [Selvana Launcher](https://github.com/luuxis/Selvania-Launcher) |
+| 📦 Repositorio original | [Selvania Launcher](https://github.com/luuxis/Selvania-Launcher) |
 | 👤 GitHub de Luuxis | [github.com/luuxis](https://github.com/luuxis) |
 | 📄 Licencia | [Luuxis License v1.0](./LICENSE.md) |
+
+Gracias también a los autores de [portablemc](https://github.com/mindstorm38/portablemc) (Apache-2.0), [Tauri](https://tauri.app/) y [skinview3d](https://github.com/bs-community/skinview3d).
 
 ---
 
@@ -107,7 +140,7 @@ Gracias a Luuxis por construir una base sólida, bien estructurada y de código 
 
 Desarrollado con dedicación por **MetalDaze Estudio**
 
-[![Discord](https://img.shields.io/badge/Únete%20al%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/C8gumXFWMG)
+[![Discord](https://img.shields.io/badge/Únete%20al%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/TS8ukADASe)
 [![YouTube](https://img.shields.io/badge/Síguenos%20en%20YouTube-FF0000?style=for-the-badge&logo=youtube&logoColor=white)](https://www.youtube.com/@MetalDazeEstudio)
 
 </div>
