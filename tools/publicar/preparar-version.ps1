@@ -1,4 +1,4 @@
-# Compila el instalador de Windows firmado y genera latest.json, el archivo
+﻿# Compila el instalador de Windows firmado y genera latest.json, el archivo
 # que consulta el actualizador de Tauri. NO publica nada: deja los archivos
 # listos en tools/publicar/salida/ para subirlos a mano a una versión de GitHub.
 #
@@ -6,14 +6,14 @@
 #   powershell -File tools/publicar/preparar-version.ps1 [-Notas "Qué cambia"]
 #
 # Requisitos:
-# - La clave privada del actualizador en %USERPROFILE%\.tauri\metaldaze-launcher.key
+# - La clave privada del actualizador en %USERPROFILE%\.tauri\metaldaze-launcher-v2.key
 #   (o su ruta en la variable MD_CLAVE_FIRMA). Sin esa clave, las versiones ya
 #   instaladas no aceptarán la actualización.
 # - Haber subido antes la versión en tauri/src-tauri/tauri.conf.json y Cargo.toml.
 param([string]$Notas = '')
 $ErrorActionPreference = 'Stop'
 $raiz = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
-$clave = if ($env:MD_CLAVE_FIRMA) { $env:MD_CLAVE_FIRMA } else { "$env:USERPROFILE\.tauri\metaldaze-launcher.key" }
+$clave = if ($env:MD_CLAVE_FIRMA) { $env:MD_CLAVE_FIRMA } else { "$env:USERPROFILE\.tauri\metaldaze-launcher-v2.key" }
 if (-not (Test-Path $clave)) { throw "No se encuentra la clave de firma: $clave" }
 
 $conf = Get-Content "$raiz\tauri\src-tauri\tauri.conf.json" -Raw -Encoding UTF8 | ConvertFrom-Json

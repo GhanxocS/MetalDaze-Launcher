@@ -24,7 +24,7 @@
     },
     "plugins": {
         "updater": {
-            "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEUzREJDOEY3RjczNUYzRjQKUldUMDh6WDM5OGpiNHdweTFMSE5tRWgxcE1oLzJ1S3RidnZORjcxU1dxUjhYaVUwY3hmTUhheUIK",
+            "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDg5MkU0MDRGQzYzMEVCMDcKUldRSDZ6REdUMEF1aVZKTm9mRVhRUVhmSis4ditQT0JmalJudndic1FHUFBzUmhvRFcyd09qaXAK",
             "endpoints": ["https://github.com/GhanxocS/MetalDaze-Launcher/releases/latest/download/latest.json"],
             "windows": { "installMode": "passive" }
         }

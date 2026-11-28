@@ -62,7 +62,7 @@ sin cambios a cada versión nueva.
 ## Ojo
 
 - La versión de Tauri debe ser siempre **≥ 3.0.0** y mayor que la anterior.
-- La clave privada del actualizador (`%USERPROFILE%\.tauri\metaldaze-launcher.key`)
+- La clave privada del actualizador (`%USERPROFILE%\.tauri\metaldaze-launcher-v2.key`)
   firma todo: la usa el actualizador de Tauri y también la versión puente
   (lleva la clave pública copiada en `src/puente.js`). Si se pierde, no hay
   forma de actualizar.

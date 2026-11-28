@@ -31,7 +31,7 @@ const PREFIJO_DESCARGA = `https://github.com/${REPO}/releases/download/`;
 
 // Clave pública del actualizador de Tauri (plugins.updater.pubkey en
 // tauri/src-tauri/tauri.conf.json). Si se cambia allí, cambiarla aquí.
-const CLAVE_PUBLICA = 'dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEUzREJDOEY3RjczNUYzRjQKUldUMDh6WDM5OGpiNHdweTFMSE5tRWgxcE1oLzJ1S3RidnZORjcxU1dxUjhYaVUwY3hmTUhheUIK';
+const CLAVE_PUBLICA = 'dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDg5MkU0MDRGQzYzMEVCMDcKUldRSDZ6REdUMEF1aVZKTm9mRVhRUVhmSis4ditQT0JmalJudndic1FHUFBzUmhvRFcyd09qaXAK';
 
 // Clave de desinstalación que escribe el instalador NSIS de Tauri (lleva el
 // productName de tauri.conf.json).
