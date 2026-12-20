@@ -26,11 +26,13 @@ Luego entra a la dirección que muestra (normalmente http://localhost:3000).
 
 1. Entra a tu panel de Cloudflare y abre **Workers & Pages**.
 2. Pulsa **Create** y elige **Import a repository**.
-3. Conecta tu cuenta de GitHub y elige el repositorio **MetalDaze-Web**.
-4. Deja el comando de build vacío. El comando de deploy es `npx wrangler deploy` (Cloudflare lo pone solo).
+3. Conecta tu cuenta de GitHub y elige el repositorio **MetalDaze-Launcher**.
+4. En la rama de producción (production branch) pon **pagina-web**, que es donde vive esta página. Deja el comando de build vacío. El comando de deploy es `npx wrangler deploy` (Cloudflare lo pone solo).
 5. Pulsa **Deploy**. En un minuto tendrás la página en una dirección que termina en `.workers.dev`.
 
-Cada vez que subas un cambio a la rama `main`, Cloudflare vuelve a publicar la página sola.
+Cada vez que subas un cambio a la rama `pagina-web`, Cloudflare vuelve a publicar la página sola. La rama `main` del launcher no se toca.
+
+Si prefieres tener la página en su propio repositorio (por ejemplo `MetalDaze-Web`), crea el repositorio vacío en GitHub y sube ahí el contenido de esta rama; en Cloudflare eliges ese repositorio y la rama `main`.
 
 Si más adelante compras un dominio (por ejemplo `metaldaze.com`), se conecta desde **Settings > Domains & Routes** del mismo Worker.
 
