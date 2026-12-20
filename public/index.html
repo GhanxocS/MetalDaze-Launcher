@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MetalDaze Launcher · MetalDaze Estudio</title>
+  <meta name="description" content="Launcher oficial de MetalDaze Estudio para Minecraft Java. Inicia sesión con Microsoft, elige una instancia y juega. Gratis para Windows 10 y 11.">
+  <meta name="theme-color" content="#0a0a0a">
+  <meta property="og:title" content="MetalDaze Launcher">
+  <meta property="og:description" content="Launcher oficial de MetalDaze Estudio para Minecraft Java.">
+  <meta property="og:image" content="assets/img/capturas/home.webp">
+  <meta property="og:type" content="website">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <header class="nav">
+    <div class="contenedor nav__fila">
+      <a class="nav__marca" href="#inicio">
+        <img src="assets/img/logo-mark.png" alt="" width="32" height="33">
+        <span>MetalDaze</span>
+      </a>
+      <nav class="nav__enlaces" aria-label="Secciones">
+        <a href="#funciones">Funciones</a>
+        <a href="#capturas">Capturas</a>
+        <a href="#requisitos">Requisitos</a>
+        <a href="#comunidad">Comunidad</a>
+      </nav>
+      <a class="boton boton--chico js-descarga" href="https://github.com/GhanxocS/MetalDaze-Launcher/releases/latest">Descargar</a>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- Inicio -->
+    <section id="inicio" class="hero">
+      <div class="contenedor hero__fila">
+        <div class="hero__texto">
+          <p class="etiqueta">MetalDaze Estudio</p>
+          <h1>MetalDaze Launcher</h1>
+          <p class="hero__lema">El launcher oficial de MetalDaze Estudio para Minecraft Java. Inicia sesión con tu cuenta de Microsoft, elige una instancia y el launcher se encarga del resto: Java, mods, configuración y actualizaciones.</p>
+          <div class="hero__acciones">
+            <a class="boton js-descarga" href="https://github.com/GhanxocS/MetalDaze-Launcher/releases/latest">Descargar para Windows</a>
+            <a class="boton boton--borde" href="#capturas">Ver capturas</a>
+          </div>
+          <p class="hero__nota" id="info-version">Gratis · Windows 10 y 11 (64 bits)</p>
+        </div>
+        <div class="hero__logo">
+          <img src="assets/img/logo-full.webp" alt="Logo de MetalDaze Estudio" width="640" height="533">
+        </div>
+      </div>
+    </section>
+
+    <!-- Funciones -->
+    <section id="funciones" class="seccion">
+      <div class="contenedor">
+        <h2>Qué ofrece</h2>
+        <ul class="tarjetas">
+          <li class="tarjeta"><h3>Inicio de sesión con Microsoft</h3><p>Autenticación oficial para cuentas premium. La sesión se mantiene al reiniciar.</p></li>
+          <li class="tarjeta"><h3>Instancias y modpacks</h3><p>Forge, NeoForge, Fabric, Quilt y vanilla, con varias instancias en el mismo launcher.</p></li>
+          <li class="tarjeta"><h3>Sincronización inteligente</h3><p>Descarga solo lo que falta, revisa cada archivo y no toca tus mundos ni tu configuración.</p></li>
+          <li class="tarjeta"><h3>Java automático</h3><p>Descarga y usa la versión exacta de Java que pide cada versión de Minecraft.</p></li>
+          <li class="tarjeta"><h3>Descubrir y Noticias</h3><p>Explora las instancias disponibles y entérate de las novedades del servidor sin salir del launcher.</p></li>
+          <li class="tarjeta"><h3>Skins y capas</h3><p>Visor 3D, historial de skins y cambio de capa.</p></li>
+          <li class="tarjeta"><h3>Herramientas por instancia</h3><p>Verificar archivos, modo seguro, ver los mods incluidos, abrir la carpeta y tiempo jugado.</p></li>
+          <li class="tarjeta"><h3>Ligero y seguro</h3><p>Hecho con Tauri y Rust. Pesa unos 5 MB y solo acepta actualizaciones firmadas por MetalDaze Estudio.</p></li>
+          <li class="tarjeta"><h3>Español e inglés</h3><p>Interfaz en dos idiomas y Discord Rich Presence mientras juegas.</p></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Capturas -->
+    <section id="capturas" class="seccion seccion--alterna">
+      <div class="contenedor">
+        <h2>Capturas</h2>
+        <div class="galeria">
+          <figure class="galeria__grande">
+            <img src="assets/img/capturas/home.webp" alt="Pantalla de inicio del launcher" width="1280" height="720" loading="lazy">
+            <figcaption>Inicio</figcaption>
+          </figure>
+          <figure>
+            <img src="assets/img/capturas/descubrir.webp" alt="Pantalla Descubrir" width="1280" height="720" loading="lazy">
+            <figcaption>Descubrir</figcaption>
+          </figure>
+          <figure>
+            <img src="assets/img/capturas/noticias.webp" alt="Pantalla de noticias" width="1280" height="720" loading="lazy">
+            <figcaption>Noticias</figcaption>
+          </figure>
+          <figure>
+            <img src="assets/img/capturas/skins.webp" alt="Pantalla de skins" width="1280" height="720" loading="lazy">
+            <figcaption>Skins</figcaption>
+          </figure>
+          <figure>
+            <img src="assets/img/capturas/media.webp" alt="Pantalla de media" width="1280" height="720" loading="lazy">
+            <figcaption>Media</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- Requisitos -->
+    <section id="requisitos" class="seccion">
+      <div class="contenedor dos-columnas">
+        <div>
+          <h2>Requisitos</h2>
+          <ul class="lista">
+            <li>Windows 10 u 11 de 64 bits.</li>
+            <li>Una cuenta de Microsoft con Minecraft Java.</li>
+            <li>Conexión a internet para la primera descarga de cada instancia.</li>
+            <li>No necesitas instalar Java: el launcher lo descarga solo.</li>
+          </ul>
+        </div>
+        <div>
+          <h2>Si Windows muestra un aviso</h2>
+          <p>El instalador todavía no tiene firma de código, así que Windows SmartScreen puede decir que la aplicación no es reconocida. Pulsa <strong>Más información</strong> y luego <strong>Ejecutar de todas formas</strong>.</p>
+          <p>Si ya tenías una versión anterior del launcher, se actualiza sola y conserva tus cuentas, instancias y mundos.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Comunidad -->
+    <section id="comunidad" class="seccion seccion--alterna">
+      <div class="contenedor comunidad">
+        <h2>Únete a la comunidad</h2>
+        <p>Novedades, ayuda y servidores de MetalDaze Estudio.</p>
+        <div class="comunidad__botones">
+          <a class="boton boton--discord" href="https://discord.gg/u7Uvb8XxMV" target="_blank" rel="noopener">Discord</a>
+          <a class="boton boton--youtube" href="https://www.youtube.com/@MetalDazeEstudio" target="_blank" rel="noopener">YouTube</a>
+          <a class="boton boton--borde" href="https://github.com/GhanxocS/MetalDaze-Launcher" target="_blank" rel="noopener">GitHub</a>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="pie">
+    <div class="contenedor pie__fila">
+      <p>© <span id="anio">2026</span> MetalDaze Estudio</p>
+      <p class="pie__nota">Basado en Selvania Launcher de Luuxis. MetalDaze no está afiliado a Mojang ni a Microsoft.</p>
+    </div>
+  </footer>
+
+  <script src="main.js" defer></script>
+</body>
+</html>

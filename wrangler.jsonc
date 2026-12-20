@@ -1,0 +1,10 @@
+{
+  // Configuración mínima para servir la carpeta public/ como sitio estático
+  // en Cloudflare Workers. No hay código de servidor, así que las visitas no cuestan nada.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "metaldaze-web",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./public"
+  }
+}

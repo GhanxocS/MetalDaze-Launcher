@@ -1,0 +1,40 @@
+# MetalDaze Web
+
+Página básica del **MetalDaze Launcher**. Es HTML, CSS y un poco de JavaScript, sin frameworks ni paso de compilación.
+
+## Qué hay aquí
+
+- `public/index.html`: la página (inicio, funciones, capturas, requisitos y comunidad).
+- `public/styles.css`: estilos con los colores del tema oscuro del launcher.
+- `public/main.js`: busca la última versión en GitHub Releases y hace que el botón **Descargar** baje directo el instalador `MetalDaze.Launcher_X.Y.Z_x64-setup.exe`. Si GitHub no responde, el botón lleva a la página de la última versión.
+- `public/assets/`: logo, icono, fuente Poppins y capturas sacadas del repositorio del launcher.
+- `wrangler.jsonc`: configuración para publicarla en Cloudflare Workers como sitio estático.
+
+El instalador nunca pasa por Cloudflare: se descarga desde GitHub. Cuando publiques una versión nueva del launcher, la página la detecta sola.
+
+## Verla en tu computadora
+
+Abre una terminal en esta carpeta y ejecuta:
+
+```
+npx serve public
+```
+
+Luego entra a la dirección que muestra (normalmente http://localhost:3000).
+
+## Publicarla gratis en Cloudflare
+
+1. Entra a tu panel de Cloudflare y abre **Workers & Pages**.
+2. Pulsa **Create** y elige **Import a repository**.
+3. Conecta tu cuenta de GitHub y elige el repositorio **MetalDaze-Web**.
+4. Deja el comando de build vacío. El comando de deploy es `npx wrangler deploy` (Cloudflare lo pone solo).
+5. Pulsa **Deploy**. En un minuto tendrás la página en una dirección que termina en `.workers.dev`.
+
+Cada vez que subas un cambio a la rama `main`, Cloudflare vuelve a publicar la página sola.
+
+Si más adelante compras un dominio (por ejemplo `metaldaze.com`), se conecta desde **Settings > Domains & Routes** del mismo Worker.
+
+## Pendiente
+
+- Diseño final.
+- Confirmar el enlace de Discord: el launcher usa `discord.gg/u7Uvb8XxMV` y el README del launcher usa `discord.gg/TS8ukADASe`.

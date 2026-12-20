@@ -1,0 +1,144 @@
+/* Página básica de MetalDaze. Colores tomados del tema oscuro del launcher
+   (assets/css/theme.css). El diseño final se hará después. */
+
+@font-face {
+  font-family: "Poppins";
+  src: url("assets/fonts/Poppins-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Poppins";
+  src: url("assets/fonts/Poppins-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+
+:root {
+  --accent-a: #2dd4bf;
+  --accent-b: #7c5cff;
+  --accent-gradient: linear-gradient(135deg, var(--accent-a), var(--accent-b));
+  --bg: #0a0a0a;
+  --surface: #121418;
+  --surface-2: #1a1d23;
+  --border: #262a31;
+  --text: #f0f0f0;
+  --text-muted: #8f98a0;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --ancho: 1120px;
+}
+
+* { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Poppins", system-ui, sans-serif;
+  line-height: 1.6;
+}
+
+img { max-width: 100%; height: auto; display: block; }
+
+a { color: var(--accent-a); }
+
+h1, h2, h3 { line-height: 1.2; margin: 0 0 .6em; }
+h1 { font-size: clamp(2.2rem, 5vw, 3.4rem); }
+h2 { font-size: clamp(1.6rem, 3vw, 2.2rem); }
+h3 { font-size: 1.05rem; }
+
+.contenedor { width: min(100% - 2.5rem, var(--ancho)); margin-inline: auto; }
+
+/* Botones */
+.boton {
+  display: inline-block;
+  padding: .8em 1.6em;
+  border-radius: var(--radius-md);
+  background: var(--accent-gradient);
+  color: #0a0a0a;
+  font-weight: 700;
+  text-decoration: none;
+  border: 1px solid transparent;
+  transition: transform .15s, filter .15s;
+}
+.boton:hover { transform: translateY(-1px); filter: brightness(1.08); }
+.boton--chico { padding: .5em 1.1em; font-size: .9rem; }
+.boton--borde { background: transparent; color: var(--text); border-color: var(--border); }
+.boton--discord { background: #5865f2; color: #fff; }
+.boton--youtube { background: #ff0000; color: #fff; }
+
+/* Barra superior */
+.nav {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: rgba(10, 10, 10, .85);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border);
+}
+.nav__fila { display: flex; align-items: center; gap: 1.5rem; height: 64px; }
+.nav__marca { display: flex; align-items: center; gap: .6rem; color: var(--text); font-weight: 700; text-decoration: none; }
+.nav__enlaces { display: flex; gap: 1.2rem; margin-left: auto; }
+.nav__enlaces a { color: var(--text-muted); text-decoration: none; font-size: .95rem; }
+.nav__enlaces a:hover { color: var(--text); }
+
+/* Inicio */
+.hero { padding: 5rem 0 4rem; }
+.hero__fila { display: grid; grid-template-columns: 1.1fr 1fr; gap: 3rem; align-items: center; }
+.etiqueta { color: var(--accent-a); font-weight: 700; text-transform: uppercase; letter-spacing: .12em; font-size: .85rem; margin: 0 0 .5rem; }
+.hero__lema { color: var(--text-muted); font-size: 1.1rem; max-width: 34rem; }
+.hero__acciones { display: flex; flex-wrap: wrap; gap: .8rem; margin: 1.8rem 0 .8rem; }
+.hero__nota { color: var(--text-muted); font-size: .9rem; margin: 0; }
+
+/* Secciones */
+.seccion { padding: 4.5rem 0; }
+.seccion--alterna { background: var(--surface); border-block: 1px solid var(--border); }
+
+.tarjetas {
+  list-style: none;
+  padding: 0;
+  margin: 2rem 0 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 1rem;
+}
+.tarjeta {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 1.3rem;
+}
+.tarjeta p { margin: 0; color: var(--text-muted); font-size: .95rem; }
+
+.galeria { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; margin-top: 2rem; }
+.galeria figure { margin: 0; }
+.galeria img { border-radius: var(--radius-md); border: 1px solid var(--border); }
+.galeria figcaption { color: var(--text-muted); font-size: .9rem; margin-top: .4rem; }
+.galeria__grande { grid-column: 1 / -1; }
+
+.dos-columnas { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; }
+.dos-columnas p { color: var(--text-muted); }
+.lista { padding-left: 1.2rem; color: var(--text-muted); }
+.lista li { margin-bottom: .4rem; }
+
+.comunidad { text-align: center; }
+.comunidad p { color: var(--text-muted); }
+.comunidad__botones { display: flex; justify-content: center; flex-wrap: wrap; gap: .8rem; margin-top: 1.5rem; }
+
+/* Pie */
+.pie { padding: 2rem 0; color: var(--text-muted); font-size: .85rem; }
+.pie__fila { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .5rem; }
+.pie p { margin: 0; }
+
+/* Pantallas pequeñas */
+@media (max-width: 800px) {
+  .nav__enlaces { display: none; }
+  .nav__fila .boton--chico { margin-left: auto; }
+  .hero { padding-top: 3rem; }
+  .hero__fila, .dos-columnas { grid-template-columns: 1fr; }
+  .hero__logo { order: -1; max-width: 280px; }
+  .galeria { grid-template-columns: 1fr; }
+}
