@@ -1,10 +1,13 @@
-// Busca la última versión en GitHub Releases. Los botones "Descargar" pasan a bajar
-// directo el instalador (MetalDaze.Launcher_X.Y.Z_x64-setup.exe) y las etiquetas
-// de versión y tamaño se actualizan. Si GitHub no responde, todo sigue funcionando
-// con el enlace a releases/latest y los datos escritos en el HTML.
+// MetalDaze Launcher · landing
+// 1. Busca la última versión en GitHub Releases: los botones "Descargar" bajan directo
+//    el instalador (MetalDaze.Launcher_X.Y.Z_x64-setup.exe) y se actualizan versión y tamaño.
+//    Si GitHub no responde, queda el enlace a releases/latest y los datos del HTML.
+// 2. Paralaje de la captura del hero.
+// 3. Aparición escalonada de las secciones al hacer scroll.
 {
   const REPO = "GhanxocS/MetalDaze-Launcher";
   const PATRON_INSTALADOR = /_x64-setup\.exe$/i;
+  const quieto = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const ponerTexto = (selector, texto) =>
     document.querySelectorAll(selector).forEach((el) => { el.textContent = texto; });
@@ -28,31 +31,48 @@
         ponerTexto(".js-version-tag", `V${version}`);
         ponerTexto(".js-version-largo", `VER. ${version}`);
       }
-      const mb = (instalador.size / 1024 / 1024).toFixed(1);
-      ponerTexto(".js-tamano", `${mb} MB`);
+      ponerTexto(".js-tamano", `${(instalador.size / 1024 / 1024).toFixed(1)} MB`);
     } catch {
       // Sin conexión con GitHub: se quedan el enlace y los datos del HTML.
     }
   }
 
-  // Paralaje suave en la captura del hero (solo con mouse y sin "reducir movimiento").
   function prepararParalaje() {
-    const marco = document.querySelector(".js-paralaje");
-    const quieto = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const pantalla = document.querySelector(".js-paralaje");
     const conMouse = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-    if (!marco || quieto || !conMouse) return;
+    if (!pantalla || quieto || !conMouse) return;
 
-    const zona = marco.parentElement;
-    zona.addEventListener("mousemove", (e) => {
-      const r = zona.getBoundingClientRect();
+    const escena = pantalla.closest(".escena");
+    escena.addEventListener("mousemove", (e) => {
+      const r = escena.getBoundingClientRect();
       const x = (e.clientX - r.left) / r.width - 0.5;
       const y = (e.clientY - r.top) / r.height - 0.5;
-      marco.style.transform = `perspective(1200px) rotateY(${x * 5}deg) rotateX(${-y * 4}deg) translate(${x * 6}px, ${y * 6}px)`;
+      pantalla.style.transform =
+        `perspective(1400px) rotateY(${x * 6}deg) rotateX(${-y * 5}deg) translate3d(${x * 10}px, ${y * 8}px, 0)`;
     });
-    zona.addEventListener("mouseleave", () => { marco.style.transform = ""; });
+    escena.addEventListener("mouseleave", () => { pantalla.style.transform = ""; });
+  }
+
+  function prepararRevelado() {
+    const items = document.querySelectorAll(".revela");
+    document.querySelectorAll(".menu__item").forEach((el, i) => el.style.setProperty("--i", i));
+    if (quieto || !("IntersectionObserver" in window)) {
+      items.forEach((el) => el.classList.add("visible"));
+      return;
+    }
+    const observador = new IntersectionObserver((entradas) => {
+      entradas.forEach((e) => {
+        if (e.isIntersecting) {
+          e.target.classList.add("visible");
+          observador.unobserve(e.target);
+        }
+      });
+    }, { threshold: 0.15, rootMargin: "0px 0px -40px 0px" });
+    items.forEach((el) => observador.observe(el));
   }
 
   document.getElementById("anio").textContent = new Date().getFullYear();
   prepararDescarga();
   prepararParalaje();
+  prepararRevelado();
 }
