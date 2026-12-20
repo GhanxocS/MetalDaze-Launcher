@@ -38,6 +38,8 @@ Si prefieres tener la página en su propio repositorio (por ejemplo `MetalDaze-W
 
 Si más adelante compras un dominio (por ejemplo `metaldaze.com`), se conecta desde **Settings > Domains & Routes** del mismo Worker.
 
-## Pendiente
+## Dónde está publicada
 
-- Confirmar el enlace de Discord: el launcher usa `discord.gg/u7Uvb8XxMV` y el README del launcher usa `discord.gg/TS8ukADASe`.
+La página se publica desde la rama `pagina-web` en el Worker `metaldaze-web` de Cloudflare. Cada cambio que se sube a esta rama genera un deploy nuevo.
+
+El enlace de Discord de la página es `discord.gg/u7Uvb8XxMV`.
