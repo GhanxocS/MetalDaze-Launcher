@@ -1,13 +1,15 @@
 # MetalDaze Web
 
-Página básica del **MetalDaze Launcher**. Es HTML, CSS y un poco de JavaScript, sin frameworks ni paso de compilación.
+Landing del **MetalDaze Launcher**. Es HTML, CSS y un poco de JavaScript, sin frameworks ni paso de compilación.
+
+El diseño sigue el brief de MetalDaze Estudio: menús estilo Persona 3 Reload en blanco, negro y tonos metálicos, con cortes diagonales, líneas HUD de 1px y animaciones rápidas que respetan la opción de reducir movimiento.
 
 ## Qué hay aquí
 
-- `public/index.html`: la página (inicio, funciones, capturas, requisitos y comunidad).
-- `public/styles.css`: estilos con los colores del tema oscuro del launcher.
+- `public/index.html`: la página (barra superior, inicio con la captura, características, MetalDaze Estudio y pie).
+- `public/styles.css`: estilos. La paleta y los tiempos de animación están como variables al principio del archivo.
 - `public/main.js`: busca la última versión en GitHub Releases y hace que el botón **Descargar** baje directo el instalador `MetalDaze.Launcher_X.Y.Z_x64-setup.exe`. Si GitHub no responde, el botón lleva a la página de la última versión.
-- `public/assets/`: logo, icono, fuente Poppins y capturas sacadas del repositorio del launcher.
+- `public/assets/`: logo y captura sacados del repositorio del launcher. Las fuentes (Chakra Petch, DM Sans y JetBrains Mono) se cargan desde Google Fonts.
 - `wrangler.jsonc`: configuración para publicarla en Cloudflare Workers como sitio estático.
 
 El instalador nunca pasa por Cloudflare: se descarga desde GitHub. Cuando publiques una versión nueva del launcher, la página la detecta sola.
@@ -38,5 +40,4 @@ Si más adelante compras un dominio (por ejemplo `metaldaze.com`), se conecta de
 
 ## Pendiente
 
-- Diseño final.
 - Confirmar el enlace de Discord: el launcher usa `discord.gg/u7Uvb8XxMV` y el README del launcher usa `discord.gg/TS8ukADASe`.
