@@ -614,8 +614,20 @@ fn sync_modpack(plan: &LaunchPlan, state: &GameState, reporter: &mut Reporter) -
         tauri::async_runtime::block_on(download_missing(client.clone(), plan.instance_dir.clone(), missing, plan.download_concurrency, reporter.clone()))?;
     }
     state.stop_if_cancelled()?;
+    // Lo que el modpack retiró (un resourcepack de una versión anterior, por
+    // ejemplo) se borra aunque esté dentro de `ignored` o el jugador use el
+    // lanzamiento rápido: es del launcher, no del jugador. Ver modpack.rs.
+    let record = modpack::read_record(&plan.instance_dir);
+    let (_, pending) = modpack::remove_retired(&plan.instance_dir, &files, record.as_ref());
     if plan.verify {
         modpack::cleanup(&plan.instance_dir, &files, &plan.ignored);
+    }
+    if !files.is_empty() {
+        // Si no se puede guardar, el juego se lanza igual: solo se pierde la
+        // limpieza de la próxima actualización.
+        if let Err(err) = modpack::write_record(&plan.instance_dir, &modpack::new_record(&files, pending)) {
+            eprintln!("no se pudo guardar {}: {err}", modpack::INSTALLED_RECORD);
+        }
     }
     Ok(())
 }
