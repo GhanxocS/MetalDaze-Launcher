@@ -28,7 +28,8 @@
 <!-- Para agregar la screenshot: sube la imagen al repo y reemplaza esta línea por: -->
 <!-- ![MetalDaze Launcher](./screenshot.png) -->
 
-<img width="530" height="185" alt="imagen" src="https://github.com/user-attachments/assets/dc59d76f-1098-4d44-b407-3e036503a4a9" />
+<img width="1914" height="1028" alt="imagen" src="https://github.com/user-attachments/assets/8ae758ea-4233-4b65-92b5-767350773274" />
+
 
 
 ---
