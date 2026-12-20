@@ -110,3 +110,33 @@ Requirements: [Rust](https://rustup.rs/) (MSVC toolchain), [Node.js](https://nod
 cd tauri
 npm install
 npx tauri dev
+```
+
+In development mode, the launcher uses the `tauri/data` folder instead of your real data. To publish a release, see [`docs/publicar.md`](./docs/publicar.md).
+
+---
+
+## Credits
+
+This project was originally based on **[Selvania Launcher](https://github.com/luuxis/Selvania-Launcher)** by **[Luuxis](https://github.com/luuxis)**.
+
+Thanks to Luuxis for building a solid, well-structured, open-source foundation that made this project possible, and for **[minecraft-java-core](https://github.com/luuxis/minecraft-java-core)**, which powered earlier versions of the launcher.
+
+| | |
+|---|---|
+| 📦 Original repository | [Selvania Launcher](https://github.com/luuxis/Selvania-Launcher) |
+| 👤 Luuxis on GitHub | [github.com/luuxis](https://github.com/luuxis) |
+| 📄 License | [Luuxis License v1.0](./LICENSE.md) |
+
+Thanks also to the authors of [portablemc](https://github.com/mindstorm38/portablemc) (Apache-2.0), [Tauri](https://tauri.app/), and [skinview3d](https://github.com/bs-community/skinview3d).
+
+---
+
+<div align="center">
+
+Developed with dedication by **MetalDaze Estudio**
+
+[![Discord](https://img.shields.io/badge/Join%20our%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/TS8ukADASe)
+[![YouTube](https://img.shields.io/badge/Follow%20us%20on%20YouTube-FF0000?style=for-the-badge&logo=youtube&logoColor=white)](https://www.youtube.com/@MetalDazeEstudio)
+
+</div>
