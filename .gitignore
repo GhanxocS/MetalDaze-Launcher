@@ -14,3 +14,23 @@ graphify-out
 .impeccable
 CLAUDE.md
 .github
+
+# Configuración local del editor
+.vscode
+.idea
+
+# Secretos y claves: nunca deben subirse
+.env
+.env.*
+*.key
+*.pem
+*.p12
+*.pfx
+key.txt
+dev-token.txt
+launcher-data.json
+
+# Registros y archivos del sistema
+*.log
+logs
+Thumbs.db
