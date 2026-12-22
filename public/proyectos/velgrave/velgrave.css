@@ -7,6 +7,7 @@
 /* Hallmark · dropped paleta roja · el brief fija blanco, negro y metal en exclusiva */
 /* Hallmark · waive 80 · aelthorne.png es pixel art de 384x216, el lenguaje visual de Minecraft · no hay capturas del servidor todavía */
 
+html { scroll-padding-top: 56px; }
 h1, h2, h3 { font-family: var(--font-gotica); font-weight: 500; letter-spacing: 0; }
 @font-face { font-family: "Grenze Gotisch"; font-weight: 500; font-display: swap; src: url("../../assets/fuentes/grenze-gotisch-latin-500-normal.woff2") format("woff2"); }
 :root { --font-gotica: "Grenze Gotisch", "Old English Text MT", serif; }
@@ -18,7 +19,7 @@ h1, h2, h3 { font-family: var(--font-gotica); font-weight: 500; letter-spacing: 
 .cinta a:is(:hover, :focus-visible, :active) { color: var(--color-ink); }
 
 .portada { position: relative; isolation: isolate; }
-.portada > img { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; object-position: 78% 60%; image-rendering: pixelated; }
+.portada > img { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; object-position: 78% 15%; image-rendering: pixelated; }
 .portada .container { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; min-height: calc(100svh - 57px); padding-block: var(--space-2xl) var(--space-4xl); }
 h1 { font-size: var(--text-poster); line-height: 0.8; }
 h1 small { display: block; margin-top: var(--space-md); font-size: 0.5em; line-height: 1; }
@@ -75,9 +76,15 @@ h1 small { display: block; margin-top: var(--space-md); font-size: 0.5em; line-h
   .capitulo__cifra { font-size: 6rem; }
 }
 @media (max-width: 40rem) {
+  .cinta .container { gap: var(--space-md); }
   .cinta nav { gap: var(--space-md); }
+  .cinta__volver { display: none; }
+}
+@media (max-width: 40rem), (max-width: 60rem) and (orientation: portrait) {
   .portada > img { height: 58%; object-position: 74% 50%; }
   .portada .container { justify-content: flex-end; min-height: calc(100svh - 57px); padding-block: 56svh var(--space-xl); }
+}
+@media (max-width: 40rem) {
   .misiones div { grid-template-columns: minmax(0, 1fr); }
 }
 
@@ -85,5 +92,5 @@ h1 small { display: block; margin-top: var(--space-md); font-size: 0.5em; line-h
 @view-transition { navigation: auto; }
 @keyframes luna { from { clip-path: circle(0 at 70% 32%); } to { clip-path: circle(150% at 70% 32%); } }
 ::view-transition-old(root) { animation: none; }
-::view-transition-new(root) { animation: luna 800ms var(--ease-in-out) both; mix-blend-mode: normal; }
+::view-transition-new(root) { animation: luna 600ms var(--ease-in-out) both; mix-blend-mode: normal; }
 @media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } ::view-transition-new(root) { animation: none; } }
