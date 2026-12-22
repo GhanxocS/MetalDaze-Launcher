@@ -1,21 +1,15 @@
 # MetalDaze Web
 
-Web de **MetalDaze Estudio**. Es HTML, CSS y un poco de JavaScript, sin frameworks ni paso de compilación.
+Landing del **MetalDaze Launcher**. Es HTML, CSS y un poco de JavaScript, sin frameworks ni paso de compilación.
 
-Las páginas del estudio siguen el brief: menús estilo Persona 3 Reload en blanco, negro y tonos metálicos. Cada proyecto grande puede tener su propio mundo visual, como Velgrave.
+El diseño sigue el brief de MetalDaze Estudio: menús estilo Persona 3 Reload en blanco, negro y tonos metálicos, con cortes diagonales, líneas HUD de 1px y animaciones rápidas que respetan la opción de reducir movimiento.
 
 ## Qué hay aquí
 
-- `public/index.html`: inicio del estudio.
-- `public/proyectos/index.html`: lista de proyectos, con filtro de activos y terminados. Para sumar uno, copia un `<li data-estado="activo">` (o `terminado`).
-- `public/proyectos/velgrave/`: página de Velgrave Revampired (historia y roadmap), con su propio CSS. Cada capítulo del roadmap es un `<li class="capitulo">`; con `capitulo--cerrado` se muestra apagado.
-- `public/launcher.html`: página del MetalDaze Launcher, servida en `/launcher`.
-- `public/tokens.css`: colores, fuentes, tamaños y espacios de toda la web. `public/base.css`: reglas base.
-- `public/styles.css`: estilos de las páginas del estudio.
-- `public/assets/fuentes/`: Chakra Petch, DM Sans, JetBrains Mono y Grenze Gotisch (licencia SIL OFL 1.1).
-- `design.md`: resumen del sistema de diseño; léelo antes de sumar páginas.
-- `public/main.js`: botón **Descargar** (busca la última versión en GitHub Releases) y filtro de proyectos.
-- `herramientas/aelthorne.py`: dibuja la ilustración de Aelthorne. Uso: `python3 herramientas/aelthorne.py salida.png vista-grande.png` (necesita Pillow).
+- `public/index.html`: la página (barra superior, inicio con la captura, características, MetalDaze Estudio y pie).
+- `public/styles.css`: estilos. La paleta y los tiempos de animación están como variables al principio del archivo.
+- `public/main.js`: busca la última versión en GitHub Releases y hace que el botón **Descargar** baje directo el instalador `MetalDaze.Launcher_X.Y.Z_x64-setup.exe`. Si GitHub no responde, el botón lleva a la página de la última versión.
+- `public/assets/`: logo y captura sacados del repositorio del launcher. Las fuentes (Chakra Petch, DM Sans y JetBrains Mono) se cargan desde Google Fonts.
 - `wrangler.jsonc`: configuración para publicarla en Cloudflare Workers como sitio estático.
 
 El instalador nunca pasa por Cloudflare: se descarga desde GitHub. Cuando publiques una versión nueva del launcher, la página la detecta sola.
