@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MetalDaze Launcher</title>
+  <meta name="description" content="Launcher oficial de MetalDaze Estudio para Minecraft Java. Pesa menos de 5 MB y solo acepta actualizaciones firmadas. Gratis para Windows 10 y 11.">
+  <meta name="theme-color" content="#09090B">
+  <meta property="og:title" content="MetalDaze Launcher">
+  <meta property="og:description" content="Launcher oficial de MetalDaze Estudio para Minecraft Java. Pesa menos de 5 MB y solo acepta actualizaciones firmadas. Gratis para Windows 10 y 11.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://metaldaze-web.metaldazestudio.workers.dev/launcher">
+  <meta property="og:site_name" content="MetalDaze Estudio">
+  <meta property="og:image" content="https://metaldaze-web.metaldazestudio.workers.dev/assets/img/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Pantalla de inicio del MetalDaze Launcher">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://metaldaze-web.metaldazestudio.workers.dev/launcher">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,500;0,600;0,700;1,600;1,700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=JetBrains+Mono:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="/styles.css">
+  <script>document.documentElement.classList.add("js");</script>
+</head>
+<body>
+
+  <div class="fondo" aria-hidden="true">
+    <span class="fondo__palabra">METALDAZE</span>
+  </div>
+
+  <header class="nav">
+    <div class="contenedor nav__fila">
+      <a class="marca" href="/" aria-label="MetalDaze Estudio, ir al inicio">
+        <img src="/assets/img/logo-mark.png" alt="" width="36" height="37">
+        <span class="marca__texto">
+          <span class="marca__nombre">MetalDaze Estudio</span>
+          <span class="marca__sub">MINECRAFT JAVA</span>
+        </span>
+      </a>
+      <nav class="nav__menu" aria-label="Principal">
+        <a href="/proyectos/"><span>Proyectos</span></a>
+        <a href="/launcher" aria-current="page"><span>Launcher</span></a>
+        <a href="/#comunidad"><span>Comunidad</span></a>
+      </nav>
+      <a class="btn btn--chico js-descarga" href="https://github.com/GhanxocS/MetalDaze-Launcher/releases/latest"><span>Descargar</span></a>
+    </div>
+  </header>
+
+  <main>
+    <!-- 01 · HERO -->
+    <section id="inicio" class="hero">
+      <div class="contenedor hero__grid">
+
+        <div class="hero__texto">
+          <p class="hud entra" style="--d:0"><b>SYS.01</b> MINECRAFT JAVA <span>//</span> LAUNCHER OFICIAL</p>
+
+          <h1 class="titulo entra" style="--d:1">
+            <span class="titulo__a">MetalDaze</span>
+            <span class="titulo__b">Launcher</span>
+          </h1>
+
+          <p class="hero__lema entra" style="--d:2">Inicia sesión, elige tu instancia y juega. Java, mods y actualizaciones corren por cuenta del launcher.</p>
+
+          <ul class="tags entra" style="--d:3" aria-label="Datos técnicos">
+            <li><span>SIZE</span><b class="js-tamano">4.7 MB</b></li>
+            <li><span>CORE</span><b>TAURI + RUST</b></li>
+            <li><span>OS</span><b>WINDOWS 10/11</b></li>
+            <li><span>UPDATES</span><b>SIGNED</b></li>
+          </ul>
+
+          <div class="hero__acciones entra" style="--d:4">
+            <a class="btn btn--mayor js-descarga" href="https://github.com/GhanxocS/MetalDaze-Launcher/releases/latest">
+              <span class="btn__flecha" aria-hidden="true"></span>
+              <span class="btn__pila">
+                <span>Descargar para Windows</span>
+                <small><span class="js-version-largo">VER. 3.6.0</span> // <span class="js-tamano">4.7 MB</span> // WIN64</small>
+              </span>
+            </a>
+          </div>
+
+          <p class="hero__nota entra" style="--d:5">Gratis. Si Windows muestra un aviso de SmartScreen, pulsa <b>Más información</b> y luego <b>Ejecutar de todas formas</b>.</p>
+        </div>
+
+        <div class="escena entra" style="--d:2">
+          <div class="escena__plano escena__plano--plata" aria-hidden="true"></div>
+          <div class="escena__plano escena__plano--linea" aria-hidden="true"></div>
+
+          <figure class="pantalla js-paralaje">
+            <div class="pantalla__marco">
+              <img src="/assets/img/capturas/home.webp" alt="Pantalla de inicio del MetalDaze Launcher" width="1280" height="684">
+              <span class="pantalla__brillo" aria-hidden="true"></span>
+            </div>
+            <figcaption class="pantalla__pie"><b>IMG_01</b> PANEL INICIO </figcaption>
+          </figure>
+
+          <p class="callout callout--a" aria-hidden="true"><i></i>CORE: TAURI v2 + RUST</p>
+          <p class="callout callout--b" aria-hidden="true"><i></i>UPDATES: SIGNED</p>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- 02 · CARACTERÍSTICAS (menú estilo P3R) -->
+    <section id="caracteristicas" class="bloque-menu">
+      <div class="contenedor menu__grid">
+        <header class="menu__cabeza revela">
+          <p class="hud"><b>SYS.02</b> CARACTERÍSTICAS</p>
+          <h2 class="titulo-sec">Todo lo que<br><em>necesitas</em></h2>
+          <p class="menu__intro">Cuatro razones para dejar atrás los launchers pesados.</p>
+        </header>
+
+        <ol class="menu">
+          <li class="menu__item revela" tabindex="0">
+            <span class="menu__idx">[01]</span>
+            <div class="menu__cuerpo">
+              <span class="menu__codigo">CORE: TAURI v2 + RUST // SIZE: <span class="js-tamano">4.7 MB</span></span>
+              <h3>Ligero de verdad</h3>
+              <p>Arranca rápido, consume poco y la interfaz no tiene acceso directo a tu sistema.</p>
+            </div>
+          </li>
+          <li class="menu__item revela" tabindex="0">
+            <span class="menu__idx">[02]</span>
+            <div class="menu__cuerpo">
+              <span class="menu__codigo">SYNC: MODRINTH CDN + CLOUDFLARE R2</span>
+              <h3>Sincronización inteligente</h3>
+              <p>Descarga y verifica los modpacks sin tocar tus mundos ni tu configuración.</p>
+            </div>
+          </li>
+          <li class="menu__item revela" tabindex="0">
+            <span class="menu__idx">[03]</span>
+            <div class="menu__cuerpo">
+              <span class="menu__codigo">UPDATES: SIGNED // MINISIGN</span>
+              <h3>Actualizaciones firmadas</h3>
+              <p>Solo acepta paquetes firmados por MetalDaze Estudio y conserva tus cuentas e instancias.</p>
+            </div>
+          </li>
+          <li class="menu__item revela" tabindex="0">
+            <span class="menu__idx">[04]</span>
+            <div class="menu__cuerpo">
+              <span class="menu__codigo">MODULES: ALL-IN-ONE</span>
+              <h3>Todo integrado</h3>
+              <p>Login con Microsoft, Java automático, visor de skins 3D y Discord Rich Presence.</p>
+            </div>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+
+  </main>
+
+  <footer class="pie">
+    <div class="contenedor pie__fila">
+      <p class="pie__marca">MetalDaze Estudio <span>© <span id="anio">2026</span></span></p>
+      <p class="pie__mono">LICENSE: LUUXIS LICENSE v1.0 // BASED ON SELVANIA LAUNCHER</p>
+      <p class="pie__mono">NOT AFFILIATED WITH MOJANG OR MICROSOFT</p>
+    </div>
+  </footer>
+
+  <script src="/main.js" defer></script>
+</body>
+</html>

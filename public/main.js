@@ -1,9 +1,10 @@
-// MetalDaze Launcher · landing
+// MetalDaze Estudio · páginas del estudio
 // 1. Busca la última versión en GitHub Releases: los botones "Descargar" bajan directo
 //    el instalador (MetalDaze.Launcher_X.Y.Z_x64-setup.exe) y se actualizan versión y tamaño.
 //    Si GitHub no responde, queda el enlace a releases/latest y los datos del HTML.
 // 2. Paralaje de la captura del hero.
-// 3. Aparición escalonada de las secciones al hacer scroll.
+// 3. Filtro de la página de proyectos.
+// 4. Aparición escalonada de las secciones al hacer scroll.
 {
   const REPO = "GhanxocS/MetalDaze-Launcher";
   const PATRON_INSTALADOR = /_x64-setup\.exe$/i;
@@ -13,6 +14,7 @@
     document.querySelectorAll(selector).forEach((el) => { el.textContent = texto; });
 
   async function prepararDescarga() {
+    if (!document.querySelector(".js-descarga")) return;
     try {
       const res = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, {
         headers: { Accept: "application/vnd.github+json" },
@@ -31,7 +33,7 @@
         ponerTexto(".js-version-tag", `V${version}`);
         ponerTexto(".js-version-largo", `VER. ${version}`);
       }
-      ponerTexto(".js-tamano", `${(instalador.size / 1024 / 1024).toFixed(1)} MB`);
+      ponerTexto(".js-tamano", `${(instalador.size / 1e6).toFixed(1)} MB`);
     } catch {
       // Sin conexión con GitHub: se quedan el enlace y los datos del HTML.
     }
@@ -51,6 +53,20 @@
         `perspective(1400px) rotateY(${x * 6}deg) rotateX(${-y * 5}deg) translate3d(${x * 10}px, ${y * 8}px, 0)`;
     });
     escena.addEventListener("mouseleave", () => { pantalla.style.transform = ""; });
+  }
+
+  function prepararFiltros() {
+    const grupo = document.querySelector(".filtros");
+    if (!grupo) return;
+    grupo.hidden = false;
+    const botones = grupo.querySelectorAll("button");
+    botones.forEach((boton) => boton.addEventListener("click", () => {
+      const filtro = boton.dataset.filtro;
+      botones.forEach((b) => b.setAttribute("aria-pressed", String(b === boton)));
+      document.querySelectorAll(".proy__lista > li").forEach((li) => {
+        li.hidden = filtro !== "todos" && li.dataset.estado !== filtro;
+      });
+    }));
   }
 
   function prepararRevelado() {
@@ -74,5 +90,6 @@
   document.getElementById("anio").textContent = new Date().getFullYear();
   prepararDescarga();
   prepararParalaje();
+  prepararFiltros();
   prepararRevelado();
 }
