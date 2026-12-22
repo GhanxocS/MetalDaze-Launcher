@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Proyectos · MetalDaze Estudio</title>
+  <title>Proyectos de MetalDaze Estudio</title>
   <meta name="description" content="Los proyectos de MetalDaze Estudio: los activos y los que ya terminaron.">
   <meta name="theme-color" content="#09090B">
-  <meta property="og:title" content="Proyectos · MetalDaze Estudio">
+  <meta property="og:title" content="Proyectos de MetalDaze Estudio">
   <meta property="og:description" content="Los proyectos de MetalDaze Estudio: los activos y los que ya terminaron.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://metaldaze-web.metaldazestudio.workers.dev/proyectos/">
@@ -14,97 +14,79 @@
   <meta property="og:image" content="https://metaldaze-web.metaldazestudio.workers.dev/assets/img/og-estudio.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Logo de MetalDaze Estudio">
+  <meta property="og:image:alt" content="Menú de proyectos de MetalDaze Estudio">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://metaldaze-web.metaldazestudio.workers.dev/proyectos/">
-  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,500;0,600;0,700;1,600;1,700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=JetBrains+Mono:wght@400;500;700&display=swap">
-  <link rel="stylesheet" href="/styles.css">
-  <script>document.documentElement.classList.add("js");</script>
+  <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+  <link rel="stylesheet" href="../tokens.css">
+  <link rel="stylesheet" href="../base.css">
+  <link rel="stylesheet" href="../styles.css">
 </head>
 <body>
-
-  <div class="fondo" aria-hidden="true">
-    <span class="fondo__palabra">METALDAZE</span>
-  </div>
-
-  <header class="nav">
-    <div class="contenedor nav__fila">
-      <a class="marca" href="/" aria-label="MetalDaze Estudio, ir al inicio">
-        <img src="/assets/img/logo-mark.png" alt="" width="36" height="37">
-        <span class="marca__texto">
-          <span class="marca__nombre">MetalDaze Estudio</span>
-          <span class="marca__sub">MINECRAFT JAVA</span>
-        </span>
-      </a>
-      <nav class="nav__menu" aria-label="Principal">
-        <a href="/proyectos/" aria-current="page"><span>Proyectos</span></a>
-        <a href="/launcher"><span>Launcher</span></a>
-        <a href="/#comunidad"><span>Comunidad</span></a>
+  <header class="barra">
+    <div class="container">
+      <a class="marca" href="/" aria-label="MetalDaze Estudio, ir al inicio"><img src="../assets/img/logo-mark.png" alt="" width="36" height="37"><span>MetalDaze Estudio</span></a>
+      <nav aria-label="Principal">
+        <a href="/proyectos/" aria-current="page">Proyectos</a>
+        <a href="/launcher">Launcher</a>
+        <a href="/#comunidad">Comunidad</a>
       </nav>
-      <a class="btn btn--chico" href="https://discord.gg/u7Uvb8XxMV" target="_blank" rel="noopener"><span>Discord</span></a>
     </div>
   </header>
 
   <main>
-    <section class="proyectos">
-      <div class="contenedor">
-        <h1 class="titulo-sec">Proyectos</h1>
+    <div class="tablero">
+    <div class="reticula" aria-hidden="true"></div>
+    <section class="cabeza">
+      <div class="container">
+        <h1>Proyectos</h1>
         <div class="filtros" role="group" aria-label="Filtrar proyectos" hidden>
-          <button type="button" data-filtro="todos" aria-pressed="true"><span>Todos</span></button>
-          <button type="button" data-filtro="activo" aria-pressed="false"><span>Activos</span></button>
-          <button type="button" data-filtro="terminado" aria-pressed="false"><span>Terminados</span></button>
+          <button type="button" data-filtro="todos" aria-pressed="true">Todos</button>
+          <button type="button" data-filtro="activo" aria-pressed="false">Activos</button>
+          <button type="button" data-filtro="terminado" aria-pressed="false">Terminados</button>
         </div>
-        <ul class="proy__lista">
+      </div>
+    </section>
+    <section class="lista" aria-label="Lista de proyectos">
+      <div class="container">
+        <ul class="fichas">
           <li data-estado="activo">
-            <a class="proy" href="/proyectos/velgrave/">
-              <span class="proy__img"><img src="/proyectos/velgrave/aelthorne.png" alt="Aelthorne de noche" loading="lazy"></span>
-              <span class="proy__texto">
-                <span class="estado estado--activo">Activo</span>
-                <span class="proy__titulo" role="heading" aria-level="2">Velgrave Revampired</span>
-                <span class="proy__desc">Servidor con historia por capítulos, inspirado en Castlevania y ambientado entre 1830 y 1850.</span>
-                <span class="proy__dato">NeoForge 1.21.1</span>
-                <span class="proy__cta">Entrar a Velgrave</span>
-              </span>
+            <a class="ficha" href="/proyectos/velgrave/">
+              <span class="ficha__fondo"><img class="pixel" src="velgrave/aelthorne.png" alt="" width="384" height="216"></span>
+              <h2>Velgrave Revampired</h2>
+              <p>Servidor con historia por capítulos, inspirado en Castlevania y ambientado entre 1830 y 1850.</p>
+              <p>Activo, en NeoForge 1.21.1</p>
+              <span class="btn"><i aria-hidden="true"></i>Entrar a Velgrave</span>
             </a>
           </li>
           <li data-estado="activo">
-            <a class="proy" href="/launcher">
-              <span class="proy__img"><img src="/assets/img/capturas/home.webp" alt="Pantalla de inicio del launcher" loading="lazy"></span>
-              <span class="proy__texto">
-                <span class="estado estado--activo">Activo</span>
-                <span class="proy__titulo" role="heading" aria-level="2">MetalDaze Launcher</span>
-                <span class="proy__desc">La puerta de entrada a nuestros modpacks: los instala, los actualiza y los abre.</span>
-                <span class="proy__dato">Windows 10 y 11</span>
-                <span class="proy__cta">Ver el launcher</span>
-              </span>
+            <a class="ficha" href="/launcher">
+              <span class="ficha__fondo"><img src="../assets/img/capturas/home.webp" alt="" width="1280" height="684" loading="lazy"></span>
+              <h2>MetalDaze Launcher</h2>
+              <p>La puerta de entrada a nuestros modpacks: los instala, los actualiza y los abre.</p>
+              <p>Activo, para Windows 10 y 11</p>
+              <span class="btn btn--linea"><i aria-hidden="true"></i>Ver el launcher</span>
             </a>
           </li>
-          <li data-estado="terminado">
-            <div class="proy">
-              <span class="proy__img proy__img--vacia" aria-hidden="true"><span>1.20.1</span></span>
-              <span class="proy__texto">
-                <span class="estado estado--terminado">Terminado</span>
-                <span class="proy__titulo" role="heading" aria-level="2">Velgrave Classic</span>
-                <span class="proy__desc">El primer Velgrave, un servidor inspirado en la estética y el espíritu de Castlevania.</span>
-                <span class="proy__dato">Forge 1.20.1</span>
-                
-              </span>
+          <li id="classic" data-estado="terminado">
+            <div class="ficha">
+              <span class="ficha__fondo"></span>
+              <h2>Velgrave Classic</h2>
+              <p>El primer Velgrave, un servidor inspirado en la estética y el espíritu de Castlevania.</p>
+              <p>Terminado, en Forge 1.20.1</p>
             </div>
           </li>
         </ul>
       </div>
     </section>
-
+    </div>
   </main>
 
   <footer class="pie">
-    <div class="contenedor pie__fila">
-      <p class="pie__marca">MetalDaze Estudio <span>© <span id="anio">2026</span></span></p>
-      <p class="pie__mono">NOT AFFILIATED WITH MOJANG OR MICROSOFT</p>
+    <div class="container">
+      <p><b>MetalDaze Estudio</b> © <span id="anio">2026</span></p>
+      <p>No afiliado a Mojang ni a Microsoft</p>
     </div>
   </footer>
 

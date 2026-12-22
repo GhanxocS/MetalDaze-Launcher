@@ -14,105 +14,89 @@
   <meta property="og:image" content="https://metaldaze-web.metaldazestudio.workers.dev/assets/img/og-estudio.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Logo de MetalDaze Estudio">
+  <meta property="og:image:alt" content="Menú de proyectos de MetalDaze Estudio">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://metaldaze-web.metaldazestudio.workers.dev/">
-  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,500;0,600;0,700;1,600;1,700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=JetBrains+Mono:wght@400;500;700&display=swap">
-  <link rel="stylesheet" href="/styles.css">
-  <script>document.documentElement.classList.add("js");</script>
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-
-  <div class="fondo" aria-hidden="true">
-    <span class="fondo__palabra">METALDAZE</span>
-  </div>
-
-  <header class="nav">
-    <div class="contenedor nav__fila">
-      <a class="marca" href="/" aria-label="MetalDaze Estudio, ir al inicio">
-        <img src="/assets/img/logo-mark.png" alt="" width="36" height="37">
-        <span class="marca__texto">
-          <span class="marca__nombre">MetalDaze Estudio</span>
-          <span class="marca__sub">MINECRAFT JAVA</span>
-        </span>
-      </a>
-      <nav class="nav__menu" aria-label="Principal">
-        <a href="/proyectos/"><span>Proyectos</span></a>
-        <a href="/launcher"><span>Launcher</span></a>
-        <a href="/#comunidad"><span>Comunidad</span></a>
+  <header class="barra">
+    <div class="container">
+      <a class="marca" href="/" aria-label="MetalDaze Estudio, ir al inicio"><img src="assets/img/logo-mark.png" alt="" width="36" height="37"><span>MetalDaze Estudio</span></a>
+      <nav aria-label="Principal">
+        <a href="/proyectos/">Proyectos</a>
+        <a href="/launcher">Launcher</a>
+        <a href="/#comunidad">Comunidad</a>
       </nav>
-      <a class="btn btn--chico" href="https://discord.gg/u7Uvb8XxMV" target="_blank" rel="noopener"><span>Discord</span></a>
     </div>
   </header>
 
   <main>
-    <section id="inicio" class="hero">
-      <div class="contenedor hero__grid hero__grid--estudio">
-        <div class="hero__texto">
-          <h1 class="titulo entra" style="--d:0">
-            <span class="titulo__a">MetalDaze</span>
-            <span class="titulo__b">Estudio</span>
-          </h1>
-          <p class="hero__lema entra" style="--d:1">Creamos modpacks y servidores de Minecraft Java para nuestra comunidad.</p>
-          <div class="hero__acciones entra" style="--d:2">
-            <a class="btn" href="/proyectos/"><span>Ver proyectos</span></a>
-            <a class="btn btn--linea" href="/launcher"><span>Descargar el launcher</span></a>
-          </div>
+    <section id="inicio" class="inicio">
+      <div class="reticula" aria-hidden="true"></div>
+      <div class="container">
+        <div>
+          <h1 class="entra">MetalDaze<br>Estudio</h1>
+          <p class="lead entra" style="--i:1">Creamos modpacks y servidores de Minecraft Java para nuestra comunidad.</p>
+          <ul class="menu entra" style="--i:2" aria-label="Proyectos">
+            <li><a href="/proyectos/velgrave/"><h2>Velgrave Revampired</h2><span>Activo</span></a></li>
+            <li><a href="/launcher"><h2>MetalDaze Launcher</h2><span>Activo</span></a></li>
+            <li><a href="/proyectos/#classic"><h2>Velgrave Classic</h2><span>Terminado</span></a></li>
+          </ul>
         </div>
-        <div class="estudio__emblema escena entra" style="--d:1">
-          <span class="estudio__tajo" aria-hidden="true"></span>
-          <img src="/assets/img/logo-full.webp" alt="Logo de MetalDaze Estudio" width="640" height="533">
-          <span class="esq esq--a" aria-hidden="true"></span>
-          <span class="esq esq--b" aria-hidden="true"></span>
+        <div class="visor entra" style="--i:3">
+          <figure><img class="pixel" src="proyectos/velgrave/aelthorne.png" alt="Aelthorne de noche, una catedral sobre una isla amurallada" width="384" height="216" fetchpriority="high"></figure>
+          <figure><img src="assets/img/capturas/home.webp" alt="Pantalla de inicio del MetalDaze Launcher" width="1280" height="684"></figure>
+          <figure aria-hidden="true"></figure>
         </div>
       </div>
     </section>
 
-    <section class="destacado" aria-labelledby="t-velgrave">
-      <a class="destacado__enlace" href="/proyectos/velgrave/">
-        <img src="/proyectos/velgrave/aelthorne.png" alt="Aelthorne, una ciudad-catedral sobre una isla, de noche" width="384" height="216">
-        <span class="contenedor destacado__texto">
-          <span class="estado estado--activo">Proyecto activo</span>
-          <span class="destacado__titulo" id="t-velgrave" role="heading" aria-level="2">Velgrave Revampired</span>
-          <span class="destacado__lema">Una ciudad de luto, una Iglesia que lo controla todo y un forastero que acaba de llegar.</span>
-          <span class="btn"><span>Entrar a Velgrave</span></span>
-        </span>
-      </a>
+    <section class="placa">
+      <div class="container">
+        <p class="placa__cifra" aria-hidden="true">01</p>
+        <div>
+          <h2>El capítulo 1 de Velgrave ya empezó</h2>
+          <p>Una ciudad de luto, una Iglesia que lo controla todo y un forastero que acaba de llegar.</p>
+          <a class="btn" href="/proyectos/velgrave/"><i aria-hidden="true"></i>Entrar a Velgrave</a>
+        </div>
+      </div>
     </section>
 
-    <section class="franja">
-      <div class="contenedor franja__grid">
+    <section class="banda">
+      <div class="container">
+        <figure class="captura"><img src="assets/img/capturas/home.webp" alt="Pantalla de inicio del MetalDaze Launcher" width="1280" height="684" loading="lazy"></figure>
         <div>
-          <h2 class="titulo-sec">Un launcher<br><em>para todo</em></h2>
+          <h2>Un launcher para todo</h2>
           <p>Inicia sesión, elige tu instancia y juega. Java, mods y actualizaciones corren por cuenta del MetalDaze Launcher.</p>
-          <a class="btn btn--linea" href="/launcher"><span>Conocer el launcher</span></a>
+          <a class="btn btn--linea" href="/launcher"><i aria-hidden="true"></i>Conocer el launcher</a>
         </div>
-        <img class="franja__img" src="/assets/img/capturas/home.webp" alt="Pantalla de inicio del MetalDaze Launcher" width="1280" height="684" loading="lazy">
       </div>
     </section>
 
     <section id="comunidad" class="comunidad">
-      <div class="contenedor">
-        <h2 class="titulo-sec">Únete a la <em>comunidad</em></h2>
-        <p>Los avisos, los parches y la gente con la que juegas están en Discord. Los videos, en YouTube.</p>
-          <div class="enlaces">
-            <a class="btn btn--hud" href="https://discord.gg/u7Uvb8XxMV" target="_blank" rel="noopener"><span>Discord</span><small>// COMUNIDAD</small></a>
-            <a class="btn btn--hud" href="https://www.youtube.com/@MetalDazeEstudio" target="_blank" rel="noopener"><span>YouTube</span><small>// VIDEOS</small></a>
-            <a class="btn btn--hud" href="https://github.com/GhanxocS/MetalDaze-Launcher" target="_blank" rel="noopener"><span>GitHub</span><small>// CÓDIGO</small></a>
-          </div>
+      <div class="container">
+        <div class="comunidad__cabeza">
+          <h2>Únete a la comunidad</h2>
+          <img src="assets/img/logo-full.webp" alt="Logo de MetalDaze Estudio" width="640" height="533" loading="lazy">
+        </div>
+        <ul class="redes">
+          <li><a href="https://discord.gg/u7Uvb8XxMV" target="_blank" rel="noopener"><i aria-hidden="true"></i><b>Discord</b><span>Avisos, parches y gente con la que jugar</span></a></li>
+          <li><a href="https://www.youtube.com/@MetalDazeEstudio" target="_blank" rel="noopener"><i aria-hidden="true"></i><b>YouTube</b><span>Los videos del estudio</span></a></li>
+          <li><a href="https://github.com/GhanxocS/MetalDaze-Launcher" target="_blank" rel="noopener"><i aria-hidden="true"></i><b>GitHub</b><span>El código del launcher</span></a></li>
+        </ul>
       </div>
     </section>
-
   </main>
 
   <footer class="pie">
-    <div class="contenedor pie__fila">
-      <p class="pie__marca">MetalDaze Estudio <span>© <span id="anio">2026</span></span></p>
-      <p class="pie__mono">NOT AFFILIATED WITH MOJANG OR MICROSOFT</p>
+    <div class="container">
+      <p><b>MetalDaze Estudio</b> © <span id="anio">2026</span></p>
+      <p>No afiliado a Mojang ni a Microsoft</p>
     </div>
   </footer>
 

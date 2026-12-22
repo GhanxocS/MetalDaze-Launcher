@@ -8,10 +8,13 @@ Las páginas del estudio siguen el brief: menús estilo Persona 3 Reload en blan
 
 - `public/index.html`: inicio del estudio.
 - `public/proyectos/index.html`: lista de proyectos, con filtro de activos y terminados. Para sumar uno, copia un `<li data-estado="activo">` (o `terminado`).
-- `public/proyectos/velgrave/`: página de Velgrave Revampired (historia y roadmap), con su propio CSS. Cada capítulo del roadmap es un `<li class="hito">`; con `hito--abierto` se marca como disponible.
+- `public/proyectos/velgrave/`: página de Velgrave Revampired (historia y roadmap), con su propio CSS. Cada capítulo del roadmap es un `<li class="capitulo">`; con `capitulo--cerrado` se muestra apagado.
 - `public/launcher.html`: página del MetalDaze Launcher, servida en `/launcher`.
+- `public/tokens.css`: colores, fuentes, tamaños y espacios de toda la web. `public/base.css`: reglas base.
 - `public/styles.css`: estilos de las páginas del estudio.
-- `public/main.js`: botón **Descargar** (busca la última versión en GitHub Releases), filtro de proyectos y animaciones.
+- `public/assets/fuentes/`: Chakra Petch, DM Sans, JetBrains Mono y Grenze Gotisch (licencia SIL OFL 1.1).
+- `design.md`: resumen del sistema de diseño; léelo antes de sumar páginas.
+- `public/main.js`: botón **Descargar** (busca la última versión en GitHub Releases) y filtro de proyectos.
 - `herramientas/aelthorne.py`: dibuja la ilustración de Aelthorne. Uso: `python3 herramientas/aelthorne.py salida.png vista-grande.png` (necesita Pillow).
 - `wrangler.jsonc`: configuración para publicarla en Cloudflare Workers como sitio estático.
 

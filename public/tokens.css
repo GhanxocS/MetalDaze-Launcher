@@ -1,0 +1,29 @@
+/* Sistema de MetalDaze: escala del brief de diseño. Todo color y toda fuente salen de aquí. */
+@font-face { font-family: "Chakra Petch"; font-style: italic; font-weight: 700; font-display: swap; src: url("assets/fuentes/chakra-petch-latin-700-italic.woff2") format("woff2"); }
+@font-face { font-family: "DM Sans"; font-weight: 400; font-display: swap; src: url("assets/fuentes/dm-sans-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "DM Sans"; font-weight: 700; font-display: swap; src: url("assets/fuentes/dm-sans-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 400; font-display: swap; src: url("assets/fuentes/jetbrains-mono-latin-400-normal.woff2") format("woff2"); }
+:root {
+  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px;
+  --text-xs: 0.8125rem; --text-sm: 0.9375rem; --text-md: 1.0625rem; --text-lg: 1.25rem;
+  --text-display: clamp(2.75rem, 5vw + 1rem, 5.25rem); --text-poster: clamp(4rem, 10vw, 9rem);
+  --text-section: clamp(2.125rem, 2.8vw + 1rem, 3.75rem); --text-title: clamp(1.375rem, 1.1vw + 0.875rem, 2rem); --text-lead: clamp(1.125rem, 0.35vw + 1rem, 1.375rem);
+  --text-cifra: clamp(6rem, 17vw, 15rem);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms; --dur-short: 200ms; --dur-long: 520ms;
+  --container: 1440px; --gutter: 64px; --gap-columns: 40px; --section-gap-s: 120px; --section-gap: 144px; --section-gap-l: 176px;
+  --z-base: 1; --z-raised: 10; --z-sticky-nav: 300;
+  /* obsidiana */
+  --color-paper: #09090B; --color-paper-2: #111114; --color-paper-3: #18181B;
+  --color-rule: #2E2E35; --color-rule-2: #52525B;
+  /* acero y plata */
+  --color-ink: #F4F4F5; --color-ink-2: #E4E4E7; --color-muted: #A1A1AA;
+  --color-steel: #E4E4E7; --color-steel-2: #A1A1AA; --color-on-steel: #09090B; --color-on-steel-2: #2E2E35;
+  --color-accent: #F4F4F5; --color-accent-ink: #09090B; --color-focus: #F4F4F5;
+  --color-reticula: rgb(244 244 245 / 0.035); --color-reflejo: rgb(228 228 231 / 0.10); --color-brillo: rgb(244 244 245 / 0.30); --color-velo: rgb(9 9 11 / 0.78);
+  --acero: linear-gradient(115deg, var(--color-steel-2), var(--color-steel) 45%, var(--color-steel-2));
+  --font-display: "Chakra Petch", "Arial Narrow", sans-serif; --font-body: "DM Sans", system-ui, sans-serif; --font-outlier: "JetBrains Mono", ui-monospace, monospace;
+  --radius-card: 0; --rule-hair: 1px; --shadow-card: none;
+  --tracking-display: -0.02em;
+  --corte: 14px; --sesgo: -12deg;
+}

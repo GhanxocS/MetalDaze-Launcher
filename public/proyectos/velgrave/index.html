@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Velgrave Revampired</title>
   <meta name="description" content="Servidor de Minecraft con historia por capítulos. Llegas a Aelthorne en pleno luto y nadie te esperaba.">
-  <meta name="theme-color" content="#0b0d16">
+  <meta name="theme-color" content="#09090B">
   <meta property="og:title" content="Velgrave Revampired">
   <meta property="og:description" content="Servidor de Minecraft con historia por capítulos. Llegas a Aelthorne en pleno luto y nadie te esperaba.">
   <meta property="og:type" content="website">
@@ -17,95 +17,113 @@
   <meta property="og:image:alt" content="Aelthorne de noche">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://metaldaze-web.metaldazestudio.workers.dev/proyectos/velgrave/">
-  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,500;0,700;1,400;1,500&family=Grenze+Gotisch:wght@400;500;600&display=swap">
+  <link rel="icon" type="image/png" sizes="32x32" href="../../favicon-32.png">
+  <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+  <link rel="stylesheet" href="../../tokens.css">
+  <link rel="stylesheet" href="../../base.css">
   <link rel="stylesheet" href="velgrave.css">
 </head>
 <body>
   <header class="cinta">
-    <a href="/proyectos/">Volver a MetalDaze</a>
-    <nav aria-label="Velgrave">
-      <a href="#historia">Historia</a>
-      <a href="#roadmap">Roadmap</a>
-      <a href="https://discord.gg/u7Uvb8XxMV" target="_blank" rel="noopener">Discord</a>
-    </nav>
+    <div class="container">
+      <a href="/proyectos/">Volver a MetalDaze</a>
+      <nav aria-label="Velgrave">
+        <a href="#historia">Historia</a>
+        <a href="#roadmap">Roadmap</a>
+        <a href="https://discord.gg/u7Uvb8XxMV" target="_blank" rel="noopener">Discord</a>
+      </nav>
+    </div>
   </header>
 
   <main>
     <section class="portada">
-      <img src="aelthorne.png" alt="Aelthorne de noche: una catedral sobre una isla amurallada, con la luna detrás y un barco que se acerca" width="384" height="216">
-      <div class="portada__texto">
-        <h1>Velgrave <span>Revampired</span></h1>
+      <img src="aelthorne.png" alt="Aelthorne de noche: una catedral sobre una isla amurallada, con la luna detrás y un barco que se acerca" width="384" height="216" fetchpriority="high">
+      <div class="container">
+        <h1>Velgrave <small>Revampired</small></h1>
         <p>Has llegado a Aelthorne en pleno luto. Nadie te esperaba.</p>
-        <a class="sello" href="#historia">Leer la historia</a>
+        <a class="sello" href="#historia"><i aria-hidden="true"></i>Leer la historia</a>
       </div>
     </section>
 
-    <section id="historia" class="pliego">
-      <article>
+    <section id="historia" class="relato">
+      <div class="container">
         <h2>Lo que se cuenta en Aelthorne</h2>
-        <div class="acto">
-          <h3>Antes</h3>
-          <p>Dos casas vivían al margen de la Iglesia. Los <b>Velhart</b> daban caza a las criaturas de la noche. Los <b>Tepes</b>, el linaje de Valerius, guardaban en Eldervaine una antigua alquimia de sangre.</p>
-        </div>
-        <div class="acto">
-          <h3>1794</h3>
-          <p>Valerius marchó contra Aelthorne al frente de sus criaturas y la batalla se libró a las puertas de la ciudad, en el Portal Ancestral. La Iglesia proclamó que la Luz lo había destruido. A los Velhart los acusó de herejía y borró su nombre.</p>
-        </div>
-        <div class="acto">
-          <h3>Hoy</h3>
-          <p>Ha pasado una generación. Aelthorne es una isla de adoquines, fábricas y humo de carbón, y al otro lado del portal espera Eldervaine, con sus bosques, sus montañas y sus ruinas. Tras un ataque a la fortaleza del portal, el Obispo ha decretado el luto.</p>
-          <p>En esos días llegas tú, un forastero.</p>
-        </div>
-        <p class="pliego__cierre">Esta es la versión de la Iglesia.</p>
-      </article>
+        <ol>
+          <li>
+            <h3>Antes</h3>
+            <div><p>Dos casas vivían al margen de la Iglesia. Los <b>Velhart</b> daban caza a las criaturas de la noche. Los <b>Tepes</b>, el linaje de Valerius, guardaban en Eldervaine una antigua alquimia de sangre.</p></div>
+          </li>
+          <li>
+            <h3>1794</h3>
+            <div><p>Valerius marchó contra Aelthorne al frente de sus criaturas y la batalla se libró a las puertas de la ciudad, en el Portal Ancestral.</p>
+            <p>La Iglesia proclamó que la Luz lo había destruido. A los Velhart los acusó de herejía y borró su nombre.</p></div>
+          </li>
+          <li>
+            <h3>Hoy</h3>
+            <div><p>Aelthorne es una isla de adoquines, fábricas y humo de carbón. Al otro lado del portal espera Eldervaine, con sus bosques, sus montañas y sus ruinas.</p>
+            <p>Tras un ataque a la fortaleza del portal, el Obispo ha decretado el luto. En esos días llegas tú, un forastero.</p></div>
+          </li>
+        </ol>
+        <p class="relato__cierre">Esta es la versión de la Iglesia.</p>
+      </div>
     </section>
 
     <section id="roadmap" class="ruta">
-      <div class="ruta__marco">
+      <div class="container">
         <h2>Roadmap</h2>
         <p class="ruta__intro">La historia avanza por capítulos y se acumulan: si llegas tarde, empiezas por el primero.</p>
         <ol>
-          <li class="hito hito--abierto">
-            <p class="hito__estado">Disponible desde el 10 de diciembre de 2026</p>
-            <h3><span>Capítulo 0</span> El luto</h3>
-            <p>Te registras en la Cámara del Censo y ayudas a los hermanos Silas y Thomas mientras la ciudad guarda luto. Una muerte te lleva hasta el Comandante Kael.</p>
+          <li class="capitulo">
+            <p class="capitulo__cifra" aria-hidden="true">0</p>
+            <div>
+              <h3>Capítulo 0<br>El luto</h3>
+              <p class="capitulo__estado">Disponible desde el 10 de diciembre de 2026</p>
+              <p class="capitulo__texto">Te registras en la Cámara del Censo y ayudas a los hermanos Silas y Thomas mientras la ciudad guarda luto. Una muerte te lleva hasta el Comandante Kael.</p>
+            </div>
           </li>
-          <li class="hito hito--abierto">
-            <p class="hito__estado">Disponible</p>
-            <h3><span>Capítulo 1, parte 1</span> Carne de cañón</h3>
-            <p>Una carta de Kael te cita en la Armería Central. Quiere saber para qué sirves.</p>
-            <dl>
-              <div><dt>Carne de cañón</dt><dd>Los carboneros se han amotinado en los muelles bajos. Decides tú: fuerza, trato o engaño.</dd></div>
-              <div><dt>Los que no ardieron</dt><dd>Una ronda nocturna con el Sargento Harlow, hasta la fosa común.</dd></div>
-              <div><dt>Lo que dejó Thomas</dt><dd>Silas te pide ordenar una casa que la Iglesia va a vaciar.</dd></div>
-            </dl>
+          <li class="capitulo">
+            <p class="capitulo__cifra" aria-hidden="true">1</p>
+            <div>
+              <h3>Capítulo 1, parte 1<br>Carne de cañón</h3>
+              <p class="capitulo__estado">Disponible</p>
+              <p class="capitulo__texto">Una carta de Kael te cita en la Armería Central. Quiere saber para qué sirves.</p>
+              <dl class="misiones">
+                <div><dt>Carne de cañón</dt><dd>Los carboneros se han amotinado en los muelles bajos. Decides tú: fuerza, trato o engaño.</dd></div>
+                <div><dt>Los que no ardieron</dt><dd>Una ronda nocturna con el Sargento Harlow, hasta la fosa común.</dd></div>
+                <div><dt>Lo que dejó Thomas</dt><dd>Silas te pide ordenar una casa que la Iglesia va a vaciar.</dd></div>
+              </dl>
+            </div>
           </li>
-          <li class="hito">
-            <p class="hito__estado">Sin fecha todavía</p>
-            <h3>La historia continúa</h3>
-            <p>Los próximos capítulos se anuncian en Discord.</p>
+          <li class="capitulo capitulo--cerrado">
+            <p>Sin fecha todavía</p>
+            <div>
+              <h3>La historia continúa</h3>
+              <p class="capitulo__texto">Los próximos capítulos se anuncian en Discord.</p>
+            </div>
           </li>
         </ol>
       </div>
     </section>
 
     <section class="embarque">
-      <h2>Entra en Aelthorne</h2>
-      <p>Velgrave se instala desde el MetalDaze Launcher.</p>
-      <div>
-        <a class="sello" href="/launcher">Descargar el launcher</a>
-        <a class="sello sello--hueco" href="https://discord.gg/u7Uvb8XxMV" target="_blank" rel="noopener">Entrar al Discord</a>
+      <div class="container">
+        <div>
+          <h2>Entra en Aelthorne</h2>
+          <p>Velgrave se instala desde el MetalDaze Launcher.</p>
+        </div>
+        <div class="acciones">
+          <a class="sello" href="/launcher"><i aria-hidden="true"></i>Descargar el launcher</a>
+          <a class="sello sello--linea" href="https://discord.gg/u7Uvb8XxMV" target="_blank" rel="noopener"><i aria-hidden="true"></i>Entrar al Discord</a>
+        </div>
       </div>
     </section>
   </main>
 
-  <footer class="colofon">
-    <p>Un proyecto de <a href="/">MetalDaze Estudio</a></p>
-    <p>No afiliado a Mojang ni a Microsoft</p>
+  <footer class="pie">
+    <div class="container">
+      <p>Un proyecto de <a href="/">MetalDaze Estudio</a></p>
+      <p>No afiliado a Mojang ni a Microsoft</p>
+    </div>
   </footer>
 </body>
 </html>
