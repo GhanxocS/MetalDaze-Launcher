@@ -36,8 +36,8 @@ input::-webkit-inner-spin-button {
 }
 
 /* Estado oculto por defecto (paneles/overlays que un panel abre con JS).
-   Reemplaza los style="display:none" en línea — CLAUDE.md prohíbe CSS
-   inline. El propio JS de cada panel sigue mostrando/ocultando con
+   Reemplaza los style="display:none" en línea, porque el proyecto no usa
+   CSS inline. El propio JS de cada panel sigue mostrando/ocultando con
    el.style.display, que gana por especificidad sobre esta clase. */
 .is-hidden {
     display: none;
